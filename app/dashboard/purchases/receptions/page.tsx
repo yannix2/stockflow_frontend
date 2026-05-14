@@ -10,14 +10,12 @@ import {
   TrendingUp, Eye, X, ChevronDown,
 } from "lucide-react";
 
-/* ── Font ────────────────────────────────────────────────────── */
 const U: React.CSSProperties = {
-  fontFamily: "var(--font-sans, 'Inter', system-ui, sans-serif)",
-  letterSpacing: "-0.02em",
+  fontFamily: "'Syne', 'Space Grotesk', var(--font-sans, system-ui, sans-serif)",
+  letterSpacing: "-0.04em",
   fontWeight: 800,
 };
 
-/* ── Helpers ─────────────────────────────────────────────────── */
 function fmtDT(val: number | string) {
   const n = Number(val);
   if (!n) return "0 DT";
@@ -27,36 +25,35 @@ function fmtDT(val: number | string) {
 }
 function getCode(p: any) { return `ACH-${String(p.id).padStart(4, "0")}`; }
 
-/* ── Statut paiement ─────────────────────────────────────────── */
 const STATUT_PAIEMENT: Record<string, { label: string; light: string; dark: string; dot: string }> = {
   en_attente_paiement: { label: "Non payé", light: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20", dark: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20", dot: "#E24B4A" },
   partiellement_paye:  { label: "Partiel",  light: "bg-[#60a5fa]/12 text-[#3b82f6] border border-[#60a5fa]/20", dark: "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20", dot: "#60a5fa" },
   paye:                { label: "Payé",     light: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20", dark: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20", dot: "#22c55e" },
 };
 
-/* ── Modal shell ─────────────────────────────────────────────── */
+/* ── Modal ── */
 function Modal({ children, onClose, dark, wide = false }: {
   children: React.ReactNode; onClose: () => void; dark: boolean; wide?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         onClick={e => e.stopPropagation()}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} mx-4 rounded-2xl shadow-2xl flex flex-col border ${
+        className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} mx-4 rounded-2xl shadow-2xl flex flex-col overflow-hidden border ${
           dark ? "bg-[#1a1a1a] border-white/[0.07]" : "bg-white border-black/[0.07]"
         }`}
         style={{ maxHeight: "92vh" }}
       >
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29] flex-shrink-0" />
         {children}
       </motion.div>
     </div>
   );
 }
 
-/* ── AchatDetailDialog ───────────────────────────────────────── */
+/* ── AchatDetailDialog ── */
 function AchatDetailDialog({ achat, onClose, dark }: {
   achat: any; onClose: () => void; dark: boolean;
 }) {
@@ -64,16 +61,17 @@ function AchatDetailDialog({ achat, onClose, dark }: {
   const statut = achat.statut_paiement ?? achat.statut;
   const sp = STATUT_PAIEMENT[statut] ?? {
     label: statut,
-    light: "bg-black/[0.05] text-[#555] border border-black/[0.07]",
-    dark:  "bg-white/10 text-white/50 border border-white/10",
+    light: "bg-black/[0.05] text-[#111] border border-black/[0.07]",
+    dark:  "bg-white/10 text-white border border-white/10",
     dot:   "#9CA3AF",
   };
 
-  const txtMain = dark ? "text-white"    : "text-[#111]";
-  const txtMut  = dark ? "text-white/60" : "text-[#333]";
+  const txtMain = dark ? "text-white" : "text-[#111]";
+  const txtMut  = dark ? "text-white" : "text-[#111]";
   const divCls  = dark ? "border-white/[0.07]" : "border-black/[0.07]";
   const rowBg   = dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
   const thBg    = dark ? "bg-[#222] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
+  const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
 
   return (
     <Modal onClose={onClose} dark={dark} wide>
@@ -85,13 +83,12 @@ function AchatDetailDialog({ achat, onClose, dark }: {
           </div>
           <div>
             <p style={U} className={`text-[15px] ${txtMain}`}>{getCode(achat)}</p>
-            <p className={`text-[11px] mt-0.5 ${txtMut}`}>{achat.fournisseur_nom} · {achat.depot_nom ?? "—"}</p>
+            <p className={`text-[11px] mt-0.5 font-medium ${txtMut}`}>{achat.fournisseur_nom} · {achat.depot_nom ?? "—"}</p>
           </div>
         </div>
         <button onClick={onClose}
           className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
-            dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white/50"
-                 : "border-black/[0.07] hover:bg-black/[0.04] text-black/50"
+            dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white" : "border-black/[0.07] hover:bg-black/[0.04] text-[#111]"
           }`}>
           <X size={14} />
         </button>
@@ -101,14 +98,14 @@ function AchatDetailDialog({ achat, onClose, dark }: {
         {/* Statut + date */}
         <div className="grid grid-cols-2 gap-3">
           <div className={`p-3 rounded-xl border ${rowBg}`}>
-            <p className={`text-[10px] uppercase tracking-wider mb-1.5 ${txtMut}`}>Statut paiement</p>
+            <p className={`text-[10px] uppercase tracking-wider mb-1.5 font-bold ${txtMut}`}>Statut paiement</p>
             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${dark ? sp.dark : sp.light}`}>
               <span className="w-1.5 h-1.5 rounded-full" style={{ background: sp.dot }} />
               {sp.label}
             </span>
           </div>
           <div className={`p-3 rounded-xl border ${rowBg}`}>
-            <p className={`text-[10px] uppercase tracking-wider mb-1.5 ${txtMut}`}>Date réception</p>
+            <p className={`text-[10px] uppercase tracking-wider mb-1.5 font-bold ${txtMut}`}>Date réception</p>
             <p style={U} className={`text-[13px] ${txtMain}`}>
               {achat.date_reception ? new Date(achat.date_reception).toLocaleDateString("fr-FR") : "—"}
             </p>
@@ -120,7 +117,7 @@ function AchatDetailDialog({ achat, onClose, dark }: {
           <div className="grid grid-cols-3 gap-3">
             {[
               { label: "Montant TTC", value: fmtDT(achat.montant_ttc) },
-              { label: "Payé",        value: fmtDT(achat.montant_paye), },
+              { label: "Payé",        value: fmtDT(achat.montant_paye) },
               { label: "Restant",     value: fmtDT(achat.montant_restant), big: true },
             ].map(({ label, value, big }) => (
               <div key={label}>
@@ -131,19 +128,19 @@ function AchatDetailDialog({ achat, onClose, dark }: {
           </div>
         </div>
 
-        {/* Infos détaillées */}
+        {/* Détails financiers */}
         <div className={`p-4 rounded-xl border space-y-2 ${rowBg}`}>
           <p style={U} className={`text-[12px] mb-1 ${txtMain}`}>Détails financiers</p>
           {[
-            { label: "Montant HT",         value: fmtDT(achat.montant_ht)  },
+            { label: "Montant HT",          value: fmtDT(achat.montant_ht)  },
             { label: `TVA (${achat.tva}%)`, value: fmtDT(achat.montant_tva) },
             ...(Number(achat.frais_livraison) > 0       ? [{ label: "Frais livraison",       value: fmtDT(achat.frais_livraison) }]       : []),
             ...(Number(achat.frais_supplementaires) > 0 ? [{ label: "Frais supplémentaires", value: fmtDT(achat.frais_supplementaires) }] : []),
-            { label: "Reçu par",   value: achat.recu_par_nom ?? "—" },
+            { label: "Reçu par",    value: achat.recu_par_nom ?? "—" },
             { label: "Stock entré", value: achat.stock_entre ? "✓ Oui" : "✗ Non" },
           ].map(({ label, value }) => (
             <div key={label} className="flex justify-between">
-              <span className={`text-[12px] ${txtMut}`}>{label}</span>
+              <span className={`text-[12px] font-medium ${txtMut}`}>{label}</span>
               <span style={U} className={`text-[12px] ${
                 label === "Stock entré"
                   ? achat.stock_entre ? "text-[#22c55e]" : "text-[#E24B4A]"
@@ -156,7 +153,7 @@ function AchatDetailDialog({ achat, onClose, dark }: {
         {/* Produits */}
         {(achat.lignes ?? []).length > 0 && (
           <div>
-            <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${dark ? "text-white" : "text-[#111]"}`}>
+            <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${txtMut}`}>
               Produits ({achat.lignes.length})
             </p>
             <div className={`rounded-xl border overflow-hidden ${divCls}`}>
@@ -170,9 +167,7 @@ function AchatDetailDialog({ achat, onClose, dark }: {
                 </thead>
                 <tbody>
                   {achat.lignes.map((l: any) => (
-                    <tr key={l.id} className={`border-b last:border-0 transition-colors ${
-                      dark ? "border-white/[0.05] hover:bg-white/[0.04]" : "border-black/[0.04] hover:bg-black/[0.025]"
-                    }`}>
+                    <tr key={l.id} className={`border-b last:border-0 transition-colors ${dark ? "border-white/[0.05]" : "border-black/[0.04]"} ${rowHov}`}>
                       <td style={U} className={`px-4 py-2.5 text-[12px] ${txtMain}`}>{l.produit_nom}</td>
                       <td className={`px-4 py-2.5 text-[12px] ${txtMut}`}>{l.quantite_recue}</td>
                       <td className={`px-4 py-2.5 text-[12px] ${txtMut}`}>{fmtDT(l.prix_achat)}</td>
@@ -187,11 +182,11 @@ function AchatDetailDialog({ achat, onClose, dark }: {
 
         {/* Paiements */}
         <div>
-          <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${dark ? "text-white" : "text-[#111]"}`}>
+          <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${txtMut}`}>
             Tranches de paiement ({(paiements ?? []).length})
           </p>
           {(paiements ?? []).length === 0 ? (
-            <div className={`p-4 rounded-xl border text-center text-[12px] ${rowBg} ${txtMut}`}>
+            <div className={`p-4 rounded-xl border text-center text-[12px] font-medium ${rowBg} ${txtMut}`}>
               Aucun paiement enregistré
             </div>
           ) : (
@@ -206,14 +201,12 @@ function AchatDetailDialog({ achat, onClose, dark }: {
                 </thead>
                 <tbody>
                   {(paiements ?? []).map((p: any) => (
-                    <tr key={p.id} className={`border-b last:border-0 transition-colors ${
-                      dark ? "border-white/[0.05] hover:bg-white/[0.04]" : "border-black/[0.04] hover:bg-black/[0.025]"
-                    }`}>
-                      <td className={`px-4 py-2.5 text-[11px] ${txtMut}`}>
+                    <tr key={p.id} className={`border-b last:border-0 transition-colors ${dark ? "border-white/[0.05]" : "border-black/[0.04]"} ${rowHov}`}>
+                      <td className={`px-4 py-2.5 text-[11px] font-medium ${txtMut}`}>
                         {new Date(p.created_at).toLocaleDateString("fr-FR")}
                       </td>
                       <td style={U} className="px-4 py-2.5 text-[12px] text-[#22c55e]">{fmtDT(p.montant)}</td>
-                      <td className={`px-4 py-2.5 text-[11px] capitalize ${txtMut}`}>
+                      <td className={`px-4 py-2.5 text-[11px] capitalize font-medium ${txtMut}`}>
                         {p.mode_display ?? p.mode_paiement ?? "—"}
                       </td>
                       <td style={U} className={`px-4 py-2.5 text-[11px] ${txtMain}`}>{fmtDT(p.restant_apres)}</td>
@@ -230,8 +223,7 @@ function AchatDetailDialog({ achat, onClose, dark }: {
       <div className={`flex-shrink-0 px-6 py-4 border-t ${divCls}`}>
         <button onClick={onClose}
           className={`w-full py-3 rounded-xl border text-[13px] font-bold transition-colors ${
-            dark ? "border-white/[0.07] text-white hover:bg-white/[0.07]"
-                 : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"
+            dark ? "border-white/[0.07] text-white hover:bg-white/[0.07]" : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"
           }`}>
           Fermer
         </button>
@@ -240,8 +232,6 @@ function AchatDetailDialog({ achat, onClose, dark }: {
   );
 }
 
-/* ══════════════════════════════════════════════════════════════ */
-/*  PAGE                                                          */
 /* ══════════════════════════════════════════════════════════════ */
 export default function ReceptionsPage() {
   const dark = useDarkMode();
@@ -259,63 +249,72 @@ export default function ReceptionsPage() {
     return matchSearch && matchStatut;
   });
 
-  const valeur_total  = (purchases ?? []).reduce((sum: number, p: any) => sum + Number(p.montant_ttc ?? 0), 0);
-  const stock_entre   = (purchases ?? []).filter((p: any) => p.stock_entre).length;
-  const total         = purchases?.length ?? 0;
+  const valeur_total = (purchases ?? []).reduce((sum: number, p: any) => sum + Number(p.montant_ttc ?? 0), 0);
+  const stock_entre  = (purchases ?? []).filter((p: any) => p.stock_entre).length;
+  const total        = purchases?.length ?? 0;
 
-  /* ── tokens ── */
-  const txtMain = dark ? "text-white"    : "text-[#111]";
-  const txtSub  = dark ? "text-white/70" : "text-[#333]";
-  const txtMut  = dark ? "text-white/50" : "text-[#555]";
+  const txtMain = dark ? "text-white" : "text-[#111]";
+  const txtMut  = dark ? "text-white" : "text-[#111]";
   const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
   const divider = dark ? "border-white/[0.07]" : "border-black/[0.07]";
-  const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]";
+  const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
   const thBg    = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
 
   const kpis = [
-    { label: "Total réceptions", value: String(total),         sub: "achats réceptionnés", icon: Package,     accent: true  },
-    { label: "Stock entré",      value: String(stock_entre),   sub: "entrées validées",    icon: CheckCircle, accent: false },
+    { label: "Total réceptions",    value: String(total),       sub: "achats réceptionnés", icon: Package,     accent: true  },
+    { label: "Stock entré",         value: String(stock_entre), sub: "entrées validées",    icon: CheckCircle, accent: false },
     { label: "En attente paiement", value: String((purchases ?? []).filter((p: any) => (p.statut_paiement ?? p.statut) === "en_attente_paiement").length), sub: "non réglés", icon: Clock, accent: false },
-    { label: "Valeur totale",    value: fmtDT(valeur_total),   sub: "achats cumulés",      icon: TrendingUp,  accent: false },
+    { label: "Valeur totale",       value: fmtDT(valeur_total), sub: "achats cumulés",      icon: TrendingUp,  accent: false },
   ];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}
-      className="space-y-5">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="space-y-5">
 
       {viewingAchat && typeof window !== "undefined" && createPortal(
-        <AchatDetailDialog achat={viewingAchat} onClose={() => setViewingAchat(null)} dark={dark} />,
-        document.body
+        <AchatDetailDialog achat={viewingAchat} onClose={() => setViewingAchat(null)} dark={dark} />, document.body
       )}
 
+      {/* ── Header ── */}
+      <div>
+        <div className="flex items-center gap-2">
+          <Package size={18} className="text-[#FFD600]" />
+          <h1 style={U} className={`text-[22px] ${txtMain}`}>Réceptions</h1>
+        </div>
+        <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Historique des réceptions et paiements</p>
+      </div>
+
       {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map(({ label, value, sub, icon: Icon, accent }, i) => (
           <motion.div key={label}
-            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.07, duration: 0.4 }}
-            className={`rounded-2xl p-5 flex flex-col gap-3 ${accent ? "bg-[#FFD600]" : cardBg}`}
-          >
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              accent ? "bg-black/10" : "bg-[#FFD600]/10"
-            }`}>
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4 }}
+            className={`rounded-2xl p-5 flex flex-col gap-3 relative overflow-hidden ${accent ? "bg-[#FFD600]" : cardBg}`}>
+            {!accent && (
+              <div style={{
+                position: "absolute", bottom: -20, right: -10, width: 100, height: 80, borderRadius: "50%",
+                background: dark
+                  ? "radial-gradient(ellipse, rgba(255,247,46,0.07) 0%, rgba(222,174,41,0.03) 55%, transparent 75%)"
+                  : "radial-gradient(ellipse, rgba(255,247,46,0.20) 0%, rgba(222,174,41,0.08) 55%, transparent 75%)",
+                filter: "blur(14px)", pointerEvents: "none",
+              }} />
+            )}
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accent ? "bg-black/10" : "bg-[#FFD600]/10"}`}>
               <Icon size={18} className={accent ? "text-black" : "text-[#FFD600]"} />
             </div>
             <div>
-              <p className={`text-[10px] uppercase tracking-[0.12em] font-semibold mb-1 ${
-                accent ? "text-black/55" : txtMut
-              }`}>{label}</p>
+              <p className={`text-[10px] uppercase tracking-[0.12em] font-semibold mb-1 ${accent ? "text-black/60" : txtMut}`}>{label}</p>
               <p style={U} className={`text-[28px] leading-none ${accent ? "text-black" : txtMain}`}>{value}</p>
-              <p className={`text-[11px] mt-1 ${accent ? "text-black/50" : txtMut}`}>{sub}</p>
+              <p className={`text-[11px] mt-1 font-medium ${accent ? "text-black/50" : txtMut}`}>{sub}</p>
             </div>
           </motion.div>
         ))}
       </div>
 
       {/* ── Table ── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.32, duration: 0.4 }}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32, duration: 0.4 }}
         className={`${cardBg} rounded-2xl overflow-hidden`}>
+
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
 
         {/* Toolbar */}
         <div className={`flex items-center gap-3 px-5 py-4 border-b flex-wrap ${divider}`}>
@@ -327,120 +326,113 @@ export default function ReceptionsPage() {
             <input type="text" placeholder="Rechercher..." value={search}
               onChange={e => setSearch(e.target.value)}
               className={`pl-9 pr-4 py-2.5 text-[12px] rounded-xl border w-44 focus:outline-none transition-colors ${
-                dark
-                  ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/30 focus:border-[#FFD600]/40"
-                  : "bg-white border-black/[0.07] text-[#111] placeholder:text-black/30 focus:border-[#FFD600]/60"
+                dark ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/40 focus:border-[#FFD600]/40"
+                     : "bg-white border-black/[0.07] text-[#111] placeholder:text-[#111]/40 focus:border-[#FFD600]/60"
               }`} />
           </div>
           <div className="relative">
             <select value={statutFilter} onChange={e => setStatutFilter(e.target.value)}
               className={`pl-3 pr-8 py-2.5 text-[12px] rounded-xl border appearance-none focus:outline-none transition-colors ${
-                dark
-                  ? "bg-[#111] border-white/[0.07] text-white [&>option]:bg-[#111] focus:border-[#FFD600]/40"
-                  : "bg-white border-black/[0.07] text-[#111] [&>option]:bg-white focus:border-[#FFD600]/60"
+                dark ? "bg-[#111] border-white/[0.07] text-white [&>option]:bg-[#111] focus:border-[#FFD600]/40"
+                     : "bg-white border-black/[0.07] text-[#111] [&>option]:bg-white focus:border-[#FFD600]/60"
               }`}>
               <option value="">Tous les statuts</option>
-              {Object.entries(STATUT_PAIEMENT).map(([k, v]) => (
-                <option key={k} value={k}>{v.label}</option>
-              ))}
+              {Object.entries(STATUT_PAIEMENT).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
-            <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white/40" : "text-black/40"}`} />
+            <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
           </div>
         </div>
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex items-center justify-center py-16">
             <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
-        {/* Empty */}
         {!isLoading && filtered.length === 0 && (
-          <div className={`flex items-center justify-center py-16 text-[13px] ${txtMut}`}>
-            Aucune réception trouvée
+          <div className="flex flex-col items-center justify-center py-16 gap-3">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${dark ? "bg-white/[0.05]" : "bg-[#FFD600]/10"}`}>
+              <Package size={22} className="text-[#FFD600]" />
+            </div>
+            <p className={`text-[13px] font-medium ${txtMut}`}>Aucune réception trouvée</p>
           </div>
         )}
 
-        {/* Table */}
         {!isLoading && filtered.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[900px]">
-              <thead>
-                <tr className={`${thBg} border-b ${divider}`}>
-                  {["Code","Commande","Fournisseur","Dépôt","Date","Montant TTC","Statut paiement","Stock","Détail"].map(h => (
-                    <th key={h} className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((p: any, i: number) => {
-                  const statut = p.statut_paiement ?? p.statut;
-                  const sp = STATUT_PAIEMENT[statut] ?? {
-                    label: statut,
-                    light: "bg-black/[0.05] text-[#555] border border-black/[0.07]",
-                    dark:  "bg-white/10 text-white/50 border border-white/10",
-                    dot:   "#9CA3AF",
-                  };
-                  return (
-                    <motion.tr key={p.id}
-                      initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.03 }}
-                      className={`border-b ${divider} transition-colors ${rowHov}`}
-                    >
-                      <td className="px-5 py-3.5">
-                        <p style={U} className={`text-[12px] ${txtMut}`}>{getCode(p)}</p>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <p style={U} className={`text-[12px] ${txtMut}`}>
-                          CMD-{String(p.commande).padStart(4, "0")}
-                        </p>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <p style={U} className={`text-[13px] ${txtMain}`}>{p.fournisseur_nom}</p>
-                      </td>
-                      <td className={`px-5 py-3.5 text-[13px] ${txtSub}`}>{p.depot_nom ?? "—"}</td>
-                      <td className={`px-5 py-3.5 text-[12px] ${txtMut}`}>
-                        {p.date_reception ? new Date(p.date_reception).toLocaleDateString("fr-FR") : "—"}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <p style={U} className={`text-[13px] ${txtMain}`}>{fmtDT(p.montant_ttc)}</p>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          dark ? sp.dark : sp.light
-                        }`}>
-                          <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sp.dot }} />
-                          {sp.label}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        {p.stock_entre ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20">
-                            <CheckCircle size={10} /> Oui
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px]">
+                <thead>
+                  <tr className={`${thBg} border-b ${divider}`}>
+                    {["Code","Commande","Fournisseur","Dépôt","Date","Montant TTC","Statut paiement","Stock","Détail"].map(h => (
+                      <th key={h} className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p: any, i: number) => {
+                    const statut = p.statut_paiement ?? p.statut;
+                    const sp = STATUT_PAIEMENT[statut] ?? {
+                      label: statut,
+                      light: "bg-black/[0.05] text-[#111] border border-black/[0.07]",
+                      dark:  "bg-white/10 text-white border border-white/10",
+                      dot:   "#9CA3AF",
+                    };
+                    return (
+                      <motion.tr key={p.id}
+                        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
+                        className={`border-b ${divider} transition-colors ${rowHov}`}>
+                        <td className="px-5 py-3.5">
+                          <p style={U} className={`text-[12px] font-mono ${txtMut}`}>{getCode(p)}</p>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <p style={U} className={`text-[12px] font-mono ${txtMut}`}>CMD-{String(p.commande).padStart(4, "0")}</p>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <p style={U} className={`text-[13px] ${txtMain}`}>{p.fournisseur_nom}</p>
+                        </td>
+                        <td className={`px-5 py-3.5 text-[13px] font-medium ${txtMut}`}>{p.depot_nom ?? "—"}</td>
+                        <td className={`px-5 py-3.5 text-[12px] font-medium ${txtMut}`}>
+                          {p.date_reception ? new Date(p.date_reception).toLocaleDateString("fr-FR") : "—"}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <p style={U} className={`text-[13px] ${txtMain}`}>{fmtDT(p.montant_ttc)}</p>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${dark ? sp.dark : sp.light}`}>
+                            <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: sp.dot }} />
+                            {sp.label}
                           </span>
-                        ) : (
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            dark ? "bg-white/10 text-white/40 border border-white/10" : "bg-black/[0.05] text-[#555] border border-black/[0.07]"
-                          }`}>
-                            <Clock size={10} /> Non
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <button onClick={() => setViewingAchat(p)}
-                          className={`w-7 h-7 rounded-xl border flex items-center justify-center transition-colors ${
-                            dark ? "border-white/[0.07] hover:bg-white/[0.07]" : "border-black/[0.07] hover:bg-black/[0.04]"
-                          }`}>
-                          <Eye size={12} className={txtMut} />
-                        </button>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td className="px-5 py-3.5">
+                          {p.stock_entre ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20">
+                              <CheckCircle size={10} />Oui
+                            </span>
+                          ) : (
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                              dark ? "bg-white/10 text-white border border-white/10" : "bg-black/[0.05] text-[#111] border border-black/[0.07]"
+                            }`}>
+                              <Clock size={10} />Non
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <button onClick={() => setViewingAchat(p)}
+                            className={`w-7 h-7 rounded-xl border flex items-center justify-center transition-colors ${
+                              dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white" : "border-black/[0.07] hover:bg-black/[0.04] text-[#111]"
+                            }`}>
+                            <Eye size={12} />
+                          </button>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-[#FFD600]/30 to-transparent" />
+          </>
         )}
       </motion.div>
     </motion.div>

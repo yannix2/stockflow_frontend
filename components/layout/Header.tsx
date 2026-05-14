@@ -1,10 +1,11 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, Sun, Moon, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCurrentUser } from "@/hooks/useAuth";
+import { Logo } from "@/components/layout/logo";
 
 const pages: Record<string, { title: string; sub: string; crumbs?: string[] }> = {
   "/dashboard":                        { title: "Dashboard",      sub: "Vue d'ensemble de votre gestion de stock"   },
@@ -38,9 +39,9 @@ interface HeaderProps {
 }
 
 export default function Header({ dark = false, onToggle }: HeaderProps) {
-  const pathname  = usePathname();
-  const router    = useRouter();
-  const page      = pages[pathname] ?? { title: "StockFlow", sub: "" };
+  const pathname = usePathname();
+  const router   = useRouter();
+  const page     = pages[pathname] ?? { title: "", sub: "" };
   const { data: user } = useCurrentUser();
 
   const [search,    setSearch]    = useState("");
@@ -93,52 +94,88 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
     setSearch(""); setFocus(false); inputRef.current?.blur();
   };
 
-  /* ── tokens ── */
-  const headerBg   = dark ? "bg-[#0f0f0f] border-b border-white/[0.06]" : "bg-[#FCFCFC] border-b border-black/[0.06]";
-  const titleCls   = dark ? "text-white"    : "text-[#111]";
-  const subCls     = dark ? "text-white/35" : "text-black/40";
-  const crumbsCls  = dark ? "text-white/30" : "text-black/35";
-  const iconDim    = dark ? "text-white/25" : "text-black/20";
-  const dropBg     = dark ? "bg-[#1a1a1a] border border-white/[0.10] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
-                          : "bg-white border border-black/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.12)]";
-  const divHr      = dark ? "border-white/[0.07]" : "border-black/[0.06]";
-  const itemHov    = dark ? "hover:bg-white/[0.05]" : "hover:bg-[#FFFDF0]";
-  const catCls     = dark ? "text-white/25" : "text-black/30";
+  /* ── tokens — assortis au Sidebar ── */
+  const headerBg  = dark
+    ? "bg-[#0B0B0B] border-b border-white/[0.05]"
+    : "bg-[#FCFCFC] border-b border-black/[0.06]";
+
+  // Texte : noir en light, blanc en dark — jamais gris
+  const titleCls  = dark ? "text-white"  : "text-[#111]";
+  const subCls    = dark ? "text-white"  : "text-[#111]";
+  const crumbsCls = dark ? "text-white"  : "text-[#111]";
+  const iconDim   = dark ? "text-white"  : "text-[#111]";
+
+  const divHr    = dark ? "border-white/[0.07]" : "border-black/[0.06]";
+  const dropBg   = dark
+    ? "bg-[#111] border border-white/[0.10] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
+    : "bg-[#FCFCFC] border border-black/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.12)]";
+  const itemHov  = dark ? "hover:bg-white/[0.05]" : "hover:bg-[#FFFDF0]";
+  const catCls   = dark ? "text-white"  : "text-[#111]";
+
+  // Glow jaune flou (même logique que Sidebar)
+  const glowStyle: React.CSSProperties = {
+    position:      "absolute",
+    top:           "50%",
+    right:         320,
+    transform:     "translateY(-50%)",
+    width:         200,
+    height:        60,
+    borderRadius:  "50%",
+    background:    dark
+      ? "radial-gradient(ellipse at center, rgba(255,247,46,0.10) 0%, rgba(222,174,41,0.05) 55%, transparent 75%)"
+      : "radial-gradient(ellipse at center, rgba(255,247,46,0.18) 0%, rgba(222,174,41,0.08) 55%, transparent 75%)",
+    filter:        "blur(16px)",
+    pointerEvents: "none",
+    zIndex:        0,
+  };
 
   return (
-    <header className={`flex items-center gap-5 px-6 py-3 ${headerBg}`}>
+    <header className={`relative flex items-center gap-5 px-6 py-3 ${headerBg}`}>
 
-      {/* ── Title ── */}
-      <div className="min-w-0">
-        {page.crumbs && (
-          <div className="flex items-center gap-1 mb-1">
-            {page.crumbs.map(c => (
-              <span key={c} className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] ${crumbsCls}`}>
-                {c}
-                <ChevronRight size={10} className={iconDim} />
-              </span>
-            ))}
-          </div>
-        )}
-        <h1 className={`text-[20px] font-black leading-tight ${titleCls}`}>{page.title}</h1>
-        <p className={`text-[11px] ${subCls}`}>{page.sub}</p>
+      {/* Glow logo */}
+      <div style={glowStyle} />
+
+      {/* ── Logo + Title ── */}
+      <div className="relative z-10 flex items-center gap-4 min-w-0">
+        <div className={`hidden sm:flex items-center border-r pr-4 ${dark ? "border-white/[0.07]" : "border-black/[0.06]"}`}>
+          <Logo width={100} height={16} animated={false} dark={dark} />
+        </div>
+
+        <div className="min-w-0">
+          {page.crumbs && (
+            <div className="flex items-center gap-1 mb-0.5">
+              {page.crumbs.map(c => (
+                <span key={c} className={`flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] ${crumbsCls}`}>
+                  {c}
+                  <ChevronRight size={10} className={iconDim} />
+                </span>
+              ))}
+            </div>
+          )}
+          <h1 className={`text-[18px] font-black leading-tight ${titleCls}`}>{page.title}</h1>
+          <p className={`text-[11px] font-medium ${subCls}`}>{page.sub}</p>
+        </div>
       </div>
 
       <div className="flex-1" />
 
       {/* ── Search ── */}
-      <div className="relative flex-shrink-0">
+      <div className="relative z-10 flex-shrink-0">
         <motion.div
           animate={{ width: focus ? 360 : 260 }}
           transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
           className={`relative rounded-xl border transition-all duration-200 ${
             focus
-              ? dark ? "shadow-[0_0_0_2px_#FFD600] bg-[#1e1e1e]" : "shadow-[0_0_0_2px_#FFD600] bg-white"
-              : dark ? "bg-[#1a1a1a] border-white/[0.08] hover:bg-[#222]" : "bg-white border-black/[0.06] hover:bg-[#fafafa]"
+              ? dark
+                ? "shadow-[0_0_0_2px_#FFD600] bg-[#1a1a1a] border-transparent"
+                : "shadow-[0_0_0_2px_#FFD600] bg-white border-transparent"
+              : dark
+                ? "bg-[#1a1a1a] border-white/[0.08] hover:bg-[#1e1e1e]"
+                : "bg-white border-black/[0.06] hover:bg-[#FFFEF5]"
           }`}
         >
           <Search size={14} className={`absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
-            focus ? "text-[#FFD600]" : dark ? "text-white/40" : "text-black/35"
+            focus ? "text-[#FFD600]" : dark ? "text-white" : "text-[#111]"
           }`} />
           <input
             ref={inputRef}
@@ -149,7 +186,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
             onKeyDown={handleKeyDown}
             placeholder="Rechercher..."
             className={`w-full pl-10 pr-10 py-2.5 rounded-xl text-[13px] font-medium outline-none bg-transparent transition-colors ${
-              dark ? "text-white placeholder:text-white/35" : "text-[#111] placeholder:text-black/35"
+              dark ? "text-white placeholder:text-white/60" : "text-[#111] placeholder:text-[#111]/50"
             }`}
           />
           <AnimatePresence mode="wait">
@@ -161,14 +198,14 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                 transition={{ duration: 0.1 }}
                 onClick={() => { setSearch(""); inputRef.current?.focus(); }}
                 className={`absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black transition-colors ${
-                  dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-black/10 text-black/60 hover:bg-black/20"
+                  dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-black/10 text-[#111] hover:bg-black/20"
                 }`}>✕</motion.button>
             ) : (
               <motion.div key="kbd"
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                 <kbd className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md border ${
-                  dark ? "bg-[#2a2a2a] border-white/20 text-white/50" : "bg-[#f5f5f5] border-black/15 text-black/40"
+                  dark ? "bg-[#2a2a2a] border-white/20 text-white" : "bg-[#f5f5f5] border-black/15 text-[#111]"
                 }`}>/</kbd>
               </motion.div>
             )}
@@ -185,13 +222,15 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
               transition={{ duration: 0.15 }}
               className={`absolute top-full left-0 right-0 mt-2 rounded-2xl overflow-hidden z-50 ${dropBg}`}
             >
-              {/* Header */}
+              {/* Header dropdown */}
               <div className={`px-4 py-2.5 border-b flex items-center justify-between ${divHr}`}>
                 <p className={`text-[10px] font-bold uppercase tracking-[0.12em] ${catCls}`}>
-                  {search ? `${filtered.length} résultat${filtered.length > 1 ? "s" : ""}` : "Navigation rapide"}
+                  {search
+                    ? `${filtered.length} résultat${filtered.length > 1 ? "s" : ""}`
+                    : "Navigation rapide"}
                 </p>
                 <kbd className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
-                  dark ? "bg-[#252525] border-white/15 text-white/30" : "bg-[#f5f5f5] border-black/10 text-black/30"
+                  dark ? "bg-[#252525] border-white/15 text-white" : "bg-[#f5f5f5] border-black/10 text-[#111]"
                 }`}>Esc</kbd>
               </div>
 
@@ -207,7 +246,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                     onMouseEnter={() => setActiveIdx(idx)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-all ${
                       idx === activeIdx
-                        ? dark ? "bg-[#FFD600]/10" : "bg-[#FFD600]/8"
+                        ? dark ? "bg-[#FFD600]/10" : "bg-[#FFD600]/10"
                         : itemHov
                     }`}
                   >
@@ -229,21 +268,21 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                           : item.label
                         }
                       </p>
-                      <p className={`text-[10px] mt-0.5 ${catCls}`}>{item.category}</p>
+                      <p className={`text-[10px] mt-0.5 font-medium ${catCls}`}>{item.category}</p>
                     </div>
                     <ChevronRight size={13} className={`flex-shrink-0 ${
-                      idx === activeIdx ? "text-[#FFD600]" : dark ? "text-white/20" : "text-black/20"
+                      idx === activeIdx ? "text-[#FFD600]" : dark ? "text-white" : "text-[#111]"
                     }`} />
                   </button>
                 ))}
               </div>
 
-              {/* Footer */}
+              {/* Footer dropdown */}
               <div className={`px-4 py-2 border-t flex items-center gap-4 ${divHr}`}>
                 {[["↑↓","naviguer"],["↵","ouvrir"],["/","rechercher"]].map(([key, label]) => (
-                  <span key={key} className={`flex items-center gap-1.5 text-[10px] ${catCls}`}>
+                  <span key={key} className={`flex items-center gap-1.5 text-[10px] font-medium ${catCls}`}>
                     <kbd className={`font-mono px-1.5 py-0.5 rounded border text-[9px] ${
-                      dark ? "bg-[#252525] border-white/15" : "bg-[#f5f5f5] border-black/10"
+                      dark ? "bg-[#252525] border-white/15 text-white" : "bg-[#f5f5f5] border-black/10 text-[#111]"
                     }`}>{key}</kbd>
                     {label}
                   </span>
@@ -255,27 +294,44 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
       </div>
 
       {/* ── Actions ── */}
-      <div className="flex items-center gap-3">
-        <button onClick={onToggle}
-          className={`w-9 h-9 rounded-xl flex items-center justify-center border transition ${
-            dark ? "bg-[#1a1a1a] border-white/[0.08] hover:bg-[#222]" : "bg-white border-black/[0.06] hover:bg-black/[0.03]"
-          }`}>
-          {dark ? <Sun size={16} className="text-[#FFD600]" /> : <Moon size={16} className="text-black/60" />}
+      <div className="relative z-10 flex items-center gap-2">
+        {/* Toggle thème — même style que Sidebar */}
+        <button
+          onClick={onToggle}
+          title="Changer le thème"
+          className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 ${
+            dark
+              ? "bg-[#FFD600] hover:bg-yellow-300"
+              : "bg-[#111] hover:bg-[#333]"
+          }`}
+        >
+          {dark
+            ? <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-black"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            : <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          }
         </button>
 
-        <div className={`flex items-center gap-2 px-2 py-1 rounded-xl cursor-pointer ${
+        {/* Séparateur */}
+        <div className={`w-px h-6 ${dark ? "bg-white/[0.07]" : "bg-black/[0.07]"}`} />
+
+        {/* User chip */}
+        <div className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${
           dark ? "hover:bg-white/[0.05]" : "hover:bg-black/[0.03]"
         }`}>
-          <div className="w-8 h-8 bg-[#FFD600] rounded-lg flex items-center justify-center text-black text-[11px] font-black">
-            {initials}
+          <div className="relative">
+            <div className="w-8 h-8 bg-[#FFD600] rounded-lg flex items-center justify-center text-black text-[11px] font-black">
+              {initials}
+            </div>
+            <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#22c55e] border-2 ${
+              dark ? "border-[#0B0B0B]" : "border-[#FCFCFC]"
+            }`} />
           </div>
-          <div>
+          <div className="hidden md:block">
             <p className={`text-[12px] font-bold leading-none ${titleCls}`}>{name}</p>
-            <p className={`text-[10px] ${subCls}`}>{user?.role_display ?? user?.role ?? "—"}</p>
+            <p className={`text-[10px] mt-0.5 font-medium ${subCls}`}>{user?.role_display ?? user?.role ?? "—"}</p>
           </div>
         </div>
       </div>
-
     </header>
   );
 }

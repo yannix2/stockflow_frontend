@@ -214,19 +214,17 @@ export function useCreateShift() {
       heure_fin: string;
       warehouse: number;
     }) => {
-      const res = await api.post(
-        `/api/warehouses/${data.warehouse}/add_shift/`,
-        {
-          heure_debut: data.heure_debut,
-          heure_fin:   data.heure_fin,
-        }
-      );
+      const res = await api.post(`/api/shifts/`, {
+        nom: `Shift ${data.heure_debut.slice(0, 5)}-${data.heure_fin.slice(0, 5)}`,
+        heure_debut: data.heure_debut,
+        heure_fin:   data.heure_fin,
+        warehouse:   data.warehouse,
+      });
       return res.data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["shifts", variables.warehouse] });
       queryClient.invalidateQueries({ queryKey: ["warehouses"] });
-      queryClient.invalidateQueries({ queryKey: ["shifts"] });
-      queryClient.invalidateQueries({ queryKey: ["all-shifts"] });
     },
   });
 }

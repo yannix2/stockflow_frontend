@@ -97,7 +97,9 @@ export function useAvailableProducts(warehouseId?: number) {
         ? `/api/internal-transfers/produits-disponibles/?warehouse=${warehouseId}`
         : "/api/internal-transfers/produits-disponibles/";
       const res = await api.get(url);
-      return Array.isArray(res.data) ? res.data : res.data.results ?? [];
+      if (Array.isArray(res.data)) return res.data;
+      if (Array.isArray(res.data.produits)) return res.data.produits;
+      return [];
     },
   });
 }

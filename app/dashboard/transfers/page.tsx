@@ -3,97 +3,92 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
+import { useRouter } from "next/navigation";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import {
   useTransfers, useCreateTransfer, useCancelTransfer,
-  useAvailableProducts, useNotifications, useRespondNotification,
+  useAvailableProducts, useNotifications,
 } from "@/hooks/useTransfers";
 import { useWarehouses } from "@/hooks/useWarehouses";
+import { useCurrentUser } from "@/hooks/useAuth";
 import {
   ArrowLeftRight, Plus, X, Search,
   XCircle, Bell, CheckCircle, AlertCircle,
-  ChevronDown,
+  ChevronDown, ArrowRight, ChevronRight,
 } from "lucide-react";
 
-/* ── Font ────────────────────────────────────────────────────── */
 const U: React.CSSProperties = {
   fontFamily: "var(--font-sans, 'Inter', system-ui, sans-serif)",
   letterSpacing: "-0.02em",
   fontWeight: 800,
 };
 
-/* ── Constants ───────────────────────────────────────────────── */
-const TRANSFER_STATUS: Record<string, { label: string; light: string; dark: string }> = {
-  draft:     { label: "Brouillon",             light: "bg-black/[0.05] text-[#555] border border-black/[0.07]",        dark: "bg-white/10 text-white/50 border border-white/10"          },
-  partially: { label: "Partiellement accepté", light: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20",     dark: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20"  },
-  rejected:  { label: "Refusé",                light: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20",     dark: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20"  },
-  done:      { label: "Terminé",               light: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20",     dark: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20"  },
+const NOTIF_ROUTE = "/dashboard/transfers/notifications";
+
+const TRANSFER_STATUS: Record<string, { label: string; cls: string; darkCls: string }> = {
+  draft:     { label: "Brouillon",             cls: "bg-black/[0.06] text-[#111] border border-black/[0.08]",    darkCls: "bg-white/[0.07] text-white border border-white/[0.1]"       },
+  partially: { label: "Partiellement accepté", cls: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20", darkCls: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20" },
+  rejected:  { label: "Refusé",                cls: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20", darkCls: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20" },
+  done:      { label: "Terminé",               cls: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20", darkCls: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20" },
 };
 
-const DECISION_STATUS: Record<string, { label: string; light: string; dark: string; icon: any }> = {
-  pending:   { label: "En attente", light: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20",    dark: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20",   icon: AlertCircle  },
-  accepted:  { label: "Accepté",   light: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20",    dark: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20",   icon: CheckCircle  },
-  rejected:  { label: "Refusé",    light: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20",    dark: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20",   icon: XCircle      },
-  partially: { label: "Partiel",   light: "bg-[#60a5fa]/12 text-[#3b82f6] border border-[#60a5fa]/20",    dark: "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20",   icon: AlertCircle  },
+const DECISION_STATUS: Record<string, { label: string; cls: string; darkCls: string; icon: any }> = {
+  pending:   { label: "En attente", cls: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20", darkCls: "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20", icon: AlertCircle },
+  accepted:  { label: "Accepté",   cls: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20", darkCls: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20", icon: CheckCircle },
+  rejected:  { label: "Refusé",    cls: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20", darkCls: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20", icon: XCircle     },
+  partially: { label: "Partiel",   cls: "bg-[#60a5fa]/12 text-[#3b82f6] border border-[#60a5fa]/20", darkCls: "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20", icon: AlertCircle },
 };
 
-/* ── Helpers ─────────────────────────────────────────────────── */
 function inpCls(dark: boolean) {
   return `w-full px-4 py-3 text-[13px] rounded-xl border transition-colors focus:outline-none ${
     dark
-      ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/30 focus:border-[#FFD600]/40 [&>option]:bg-[#111] [&>option]:text-white"
-      : "bg-white border-black/[0.07] text-[#111] placeholder:text-black/30 focus:border-[#FFD600]/60 [&>option]:bg-white [&>option]:text-[#111]"
+      ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/40 focus:border-[#FFD600]/40 [&>option]:bg-[#111]"
+      : "bg-white border-black/[0.07] text-[#111] placeholder:text-[#111]/40 focus:border-[#FFD600]/60 [&>option]:bg-white"
   }`;
 }
 
 function Lbl({ dark, children }: { dark: boolean; children: React.ReactNode }) {
   return (
-    <label className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${
-      dark ? "text-white" : "text-[#111]"
-    }`}>
+    <label className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${dark ? "text-white" : "text-[#111]"}`}>
       {children}
     </label>
   );
 }
 
-/* ── SelectField ─────────────────────────────────────────────── */
-function SelectField({
-  value, onChange, children, dark, className = "",
-}: {
+function SelectField({ value, onChange, children, dark }: {
   value: string; onChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
-  children: React.ReactNode; dark: boolean; className?: string;
+  children: React.ReactNode; dark: boolean;
 }) {
   return (
-    <div className={`relative ${className}`}>
+    <div className="relative">
       <select value={value} onChange={onChange}
         className={`w-full pl-3 pr-8 py-2.5 text-[12px] rounded-xl border appearance-none focus:outline-none transition-colors ${
           dark
-            ? "bg-[#111] border-white/[0.07] text-white [&>option]:bg-[#111] [&>option]:text-white focus:border-[#FFD600]/40"
-            : "bg-white border-black/[0.07] text-[#111] [&>option]:bg-white [&>option]:text-[#111] focus:border-[#FFD600]/60"
+            ? "bg-[#111] border-white/[0.07] text-white [&>option]:bg-[#111] focus:border-[#FFD600]/40"
+            : "bg-white border-black/[0.07] text-[#111] [&>option]:bg-white focus:border-[#FFD600]/60"
         }`}>
         {children}
       </select>
-      <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white/40" : "text-black/40"}`} />
+      <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
     </div>
   );
 }
 
-/* ── Modal shell ─────────────────────────────────────────────── */
 function Modal({ children, onClose, dark, wide = false }: {
   children: React.ReactNode; onClose: () => void; dark: boolean; wide?: boolean;
 }) {
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onClose}>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         onClick={e => e.stopPropagation()}
-        className={`w-full ${wide ? "max-w-lg" : "max-w-md"} mx-4 rounded-2xl shadow-2xl flex flex-col border ${
+        className={`w-full ${wide ? "max-w-lg" : "max-w-md"} mx-4 rounded-2xl shadow-2xl flex flex-col overflow-hidden border ${
           dark ? "bg-[#1a1a1a] border-white/[0.07]" : "bg-white border-black/[0.07]"
         }`}
         style={{ maxHeight: "92vh" }}
       >
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29] flex-shrink-0" />
         {children}
       </motion.div>
     </div>
@@ -104,20 +99,17 @@ function MHead({ title, sub, icon, onClose, dark }: {
   title: string; sub?: string; icon: React.ReactNode; onClose: () => void; dark: boolean;
 }) {
   return (
-    <div className={`flex-shrink-0 flex items-center justify-between px-6 py-5 border-b ${
-      dark ? "border-white/[0.07]" : "border-black/[0.07]"
-    }`}>
+    <div className={`flex-shrink-0 flex items-center justify-between px-6 py-5 border-b ${dark ? "border-white/[0.07]" : "border-black/[0.07]"}`}>
       <div className="flex items-center gap-3">
         {icon}
         <div>
           <p style={U} className={`text-[15px] ${dark ? "text-white" : "text-[#111]"}`}>{title}</p>
-          {sub && <p className={`text-[11px] mt-0.5 ${dark ? "text-white/60" : "text-[#333]"}`}>{sub}</p>}
+          {sub && <p className={`text-[11px] mt-0.5 font-medium ${dark ? "text-white" : "text-[#111]"}`}>{sub}</p>}
         </div>
       </div>
       <button onClick={onClose}
         className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
-          dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white/50"
-               : "border-black/[0.07] hover:bg-black/[0.04] text-black/50"
+          dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white" : "border-black/[0.07] hover:bg-black/[0.04] text-[#111]"
         }`}>
         <X size={14} />
       </button>
@@ -127,9 +119,7 @@ function MHead({ title, sub, icon, onClose, dark }: {
 
 function MFoot({ children, dark }: { children: React.ReactNode; dark: boolean }) {
   return (
-    <div className={`flex-shrink-0 flex gap-3 px-6 py-4 border-t ${
-      dark ? "border-white/[0.07]" : "border-black/[0.07]"
-    }`}>
+    <div className={`flex-shrink-0 flex gap-3 px-6 py-4 border-t ${dark ? "border-white/[0.07]" : "border-black/[0.07]"}`}>
       {children}
     </div>
   );
@@ -139,34 +129,44 @@ function CancelBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
   return (
     <button onClick={onClick}
       className={`flex-1 py-3 rounded-xl border text-[13px] font-bold transition-colors ${
-        dark
-          ? "border-[#E24B4A]/25 text-white hover:bg-[#E24B4A]/10 hover:text-[#E24B4A] hover:border-[#E24B4A]/40"
-          : "border-[#E24B4A]/20 text-[#111] hover:bg-[#E24B4A]/8 hover:text-[#E24B4A] hover:border-[#E24B4A]/35"
+        dark ? "border-white/[0.07] text-white hover:bg-white/[0.05]" : "border-black/[0.07] text-[#111] hover:bg-black/[0.03]"
       }`}>
       Annuler
     </button>
   );
 }
 
-/* ── CreateTransferDialog ────────────────────────────────────── */
+/* ─── CreateTransferDialog ─── */
 function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: boolean }) {
-  const createTransfer       = useCreateTransfer();
-  const { data: warehouses } = useWarehouses();
-  const { data: products }   = useAvailableProducts();
+  const createTransfer        = useCreateTransfer();
+  const { data: warehouses }  = useWarehouses();
+  const { data: currentUser } = useCurrentUser();
+
+  const isSuperuser = (currentUser as any)?.is_superuser ?? false;
+
+  const [sourceId, setSourceId]           = useState("");
   const [destinationId, setDestinationId] = useState("");
   const [note, setNote]   = useState("");
   const [lines, setLines] = useState<{ produit: number; quantity: number }[]>([{ produit: 0, quantity: 1 }]);
   const [error, setError] = useState("");
 
-  function addLine()    { setLines(p => [...p, { produit: 0, quantity: 1 }]); }
+  const { data: products } = useAvailableProducts(
+    isSuperuser ? (sourceId ? Number(sourceId) : undefined) : undefined
+  );
+
+  const productsReady = isSuperuser ? !!sourceId : true;
+
+  function addLine() { setLines(p => [...p, { produit: 0, quantity: 1 }]); }
   function removeLine(i: number) { setLines(p => p.filter((_, idx) => idx !== i)); }
   function updateLine(i: number, field: "produit" | "quantity", value: number) {
     setLines(p => p.map((l, idx) => idx === i ? { ...l, [field]: value } : l));
   }
 
   async function handleSubmit() {
-    if (!destinationId)                                    { setError("Sélectionnez un entrepôt destination."); return; }
-    if (lines.some(l => !l.produit || l.quantity <= 0))   { setError("Remplissez tous les produits et quantités."); return; }
+    if (isSuperuser && !sourceId)                        { setError("Sélectionnez un entrepôt source.");               return; }
+    if (!destinationId)                                  { setError("Sélectionnez un entrepôt destination.");          return; }
+    if (isSuperuser && sourceId === destinationId)       { setError("Source et destination doivent être différents."); return; }
+    if (lines.some(l => !l.produit || l.quantity <= 0)) { setError("Remplissez tous les produits et quantités.");     return; }
     try {
       await createTransfer.mutateAsync({ destination_warehouse: Number(destinationId), note, lines });
       onClose();
@@ -179,75 +179,96 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
   return (
     <Modal onClose={onClose} dark={dark} wide>
       <MHead
-        title="Nouveau transfert"
-        sub="Déplacer des produits vers un autre entrepôt"
+        title="Nouveau transfert" sub="Déplacer des produits vers un autre entrepôt"
         icon={<div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center"><ArrowLeftRight size={18} className="text-black" /></div>}
         onClose={onClose} dark={dark}
       />
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
 
-        {/* Destination */}
+        {isSuperuser && (
+          <div>
+            <Lbl dark={dark}>Entrepôt source <span className="text-[#E24B4A]">*</span></Lbl>
+            <div className="relative">
+              <select value={sourceId}
+                onChange={e => { setSourceId(e.target.value); setLines([{ produit: 0, quantity: 1 }]); }}
+                className={`${inpCls(dark)} appearance-none pr-8`}>
+                <option value="">Sélectionner...</option>
+                {(warehouses ?? []).map((w: any) => (
+                  <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
+                ))}
+              </select>
+              <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+            </div>
+          </div>
+        )}
+
         <div>
           <Lbl dark={dark}>Entrepôt destination <span className="text-[#E24B4A]">*</span></Lbl>
           <div className="relative">
             <select value={destinationId} onChange={e => setDestinationId(e.target.value)}
               className={`${inpCls(dark)} appearance-none pr-8`}>
               <option value="">Sélectionner...</option>
-              {(warehouses ?? []).map((w: any) => (
-                <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
-              ))}
+              {(warehouses ?? [])
+                .filter((w: any) => !isSuperuser || String(w.id) !== sourceId)
+                .map((w: any) => (
+                  <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
+                ))}
             </select>
-            <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white/40" : "text-black/40"}`} />
+            <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
           </div>
         </div>
 
-        {/* Note */}
         <div>
           <Lbl dark={dark}>Note</Lbl>
-          <input value={note} onChange={e => setNote(e.target.value)}
-            placeholder="Note optionnelle..." className={inpCls(dark)} />
+          <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note optionnelle..." className={inpCls(dark)} />
         </div>
 
-        {/* Produits */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <Lbl dark={dark}>Produits <span className="text-[#E24B4A]">*</span></Lbl>
-            <button onClick={addLine}
-              className="text-[11px] font-bold text-[#FFD600] hover:text-yellow-300 transition-colors">
-              + Ajouter ligne
+            <button onClick={addLine} disabled={!productsReady}
+              className="text-[11px] font-bold text-[#FFD600] hover:text-yellow-300 transition-colors flex items-center gap-1 disabled:opacity-40">
+              <Plus size={11} />Ajouter ligne
             </button>
           </div>
-          <div className="space-y-2">
-            {lines.map((line, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <select value={line.produit || ""}
-                    onChange={e => updateLine(i, "produit", Number(e.target.value))}
-                    className={`${inpCls(dark)} appearance-none pr-8`}>
-                    <option value="">Produit...</option>
-                    {(products ?? []).map((p: any) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nom ?? p.name ?? `Produit #${p.id}`} (stock: {p.quantite ?? p.quantity ?? "?"})
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white/40" : "text-black/40"}`} />
-                </div>
-                <input type="number" min={1} value={line.quantity}
-                  onChange={e => updateLine(i, "quantity", Number(e.target.value))}
-                  className={`w-20 px-3 py-3 text-[13px] rounded-xl border focus:outline-none transition-colors text-center ${
-                    dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
-                         : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
-                  }`} />
-                {lines.length > 1 && (
-                  <button onClick={() => removeLine(i)}
-                    className="w-9 h-9 rounded-xl border border-[#E24B4A]/20 flex items-center justify-center hover:bg-[#E24B4A]/8 transition-colors flex-shrink-0">
-                    <X size={13} className="text-[#E24B4A]" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+          {!productsReady ? (
+            <div className={`p-3.5 rounded-xl border text-[12px] font-medium ${
+              dark ? "bg-[#FFD600]/6 border-[#FFD600]/15 text-[#c49a00]" : "bg-yellow-50 border-yellow-100 text-yellow-700"
+            }`}>
+              ⚠️ Sélectionnez d'abord un entrepôt source pour voir les produits disponibles.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {lines.map((line, i) => (
+                <motion.div key={i} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <select value={line.produit || ""} onChange={e => updateLine(i, "produit", Number(e.target.value))}
+                      className={`${inpCls(dark)} appearance-none pr-8`}>
+                      <option value="">Produit...</option>
+                      {(products ?? []).map((p: any) => (
+                        <option key={p.produit_id} value={p.produit_id}>
+                          {p.produit_nom} — {p.reference} (dispo: {p.available})
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+                  </div>
+                  <input type="number" min={1} value={line.quantity}
+                    onChange={e => updateLine(i, "quantity", Number(e.target.value))}
+                    className={`w-20 px-3 py-3 text-[13px] rounded-xl border focus:outline-none transition-colors text-center ${
+                      dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
+                           : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
+                    }`} />
+                  {lines.length > 1 && (
+                    <button onClick={() => removeLine(i)}
+                      className="w-9 h-9 rounded-xl border border-[#E24B4A]/20 flex items-center justify-center hover:bg-[#E24B4A]/10 transition-colors flex-shrink-0">
+                      <X size={13} className="text-[#E24B4A]" />
+                    </button>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          )}
         </div>
 
         {error && (
@@ -269,162 +290,108 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
   );
 }
 
-/* ── RespondDialog ───────────────────────────────────────────── */
-function RespondDialog({ notification, onClose, dark }: {
-  notification: any; onClose: () => void; dark: boolean;
+/* ─── RecentNotificationsBanner ─── */
+function RecentNotificationsBanner({ notifications, dark, onViewAll }: {
+  notifications: any[]; dark: boolean; onViewAll: () => void;
 }) {
-  const respond = useRespondNotification();
-  const [decision, setDecision] = useState<"accepted" | "rejected" | "partially">("accepted");
-  const [note, setNote]         = useState("");
-  const [quantities, setQuantities] = useState<Record<string, number>>(
-    Object.fromEntries((notification.lines ?? []).map((l: any) => [String(l.id), l.quantity]))
-  );
-  const [error, setError] = useState("");
+  const last5 = [...notifications]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 5);
 
+  if (last5.length === 0) return null;
+
+  const pendingCount = notifications.filter(n => n.decision === "pending").length;
   const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut  = dark ? "text-white/60" : "text-[#333]";
-  const divCls  = dark ? "border-white/[0.07]" : "border-black/[0.07]";
-
-  async function handleSubmit() {
-    try {
-      await respond.mutateAsync({
-        id: notification.id, decision, note,
-        ...(decision === "partially" ? { quantities } : {}),
-      });
-      onClose();
-    } catch (err: any) {
-      const msg = err?.response?.data;
-      setError(typeof msg === "string" ? msg : JSON.stringify(msg) ?? "Erreur.");
-    }
-  }
+  const txtMut  = dark ? "text-white" : "text-[#111]";
+  const divider = dark ? "border-white/[0.06]" : "border-black/[0.06]";
+  const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
 
   return (
-    <Modal onClose={onClose} dark={dark}>
-      <MHead
-        title="Répondre au transfert"
-        sub={notification.transfer_reference}
-        icon={<div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center"><Bell size={18} className="text-black" /></div>}
-        onClose={onClose} dark={dark}
-      />
-      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-
-        {/* Info */}
-        <div className={`p-4 rounded-xl border space-y-2.5 ${
-          dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"
-        }`}>
-          {[
-            { label: "Source",      value: notification.source_warehouse_nom      },
-            { label: "Destination", value: notification.destination_warehouse_nom },
-            { label: "Date",        value: new Date(notification.created_at).toLocaleDateString("fr-FR") },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex justify-between items-center">
-              <span className={`text-[12px] ${txtMut}`}>{label}</span>
-              <span style={U} className={`text-[12px] ${txtMain}`}>{value}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Lines */}
-        {notification.lines?.length > 0 && (
-          <div>
-            <Lbl dark={dark}>Produits demandés</Lbl>
-            <div className={`rounded-xl border overflow-hidden ${divCls}`}>
-              {notification.lines.map((line: any) => (
-                <div key={line.id}
-                  className={`flex items-center justify-between px-4 py-3 border-b last:border-0 ${
-                    dark ? "border-white/[0.05]" : "border-black/[0.04]"
-                  }`}>
-                  <span style={U} className={`text-[13px] ${txtMain}`}>Produit #{line.produit}</span>
-                  {decision === "partially" ? (
-                    <div className="flex items-center gap-2">
-                      <span className={`text-[11px] ${txtMut}`}>Qté acceptée :</span>
-                      <input type="number" min={0} max={line.quantity}
-                        value={quantities[String(line.id)] ?? line.quantity}
-                        onChange={e => setQuantities(p => ({ ...p, [String(line.id)]: Number(e.target.value) }))}
-                        className={`w-16 px-2 py-1.5 text-[12px] rounded-lg border focus:outline-none text-center ${
-                          dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
-                               : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
-                        }`} />
-                      <span className={`text-[11px] ${txtMut}`}>/ {line.quantity}</span>
-                    </div>
-                  ) : (
-                    <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20">
-                      {line.quantity} unités
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
+    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+      className={`${cardBg} rounded-2xl overflow-hidden`}>
+      <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
+      <div className={`flex items-center justify-between px-5 py-3.5 border-b ${divider}`}>
+        <div className="flex items-center gap-2.5">
+          <div className="relative">
+            <Bell size={15} className="text-[#FFD600]" />
+            {pendingCount > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-[#E24B4A] text-white text-[9px] font-bold flex items-center justify-center leading-none">
+                {pendingCount > 9 ? "9+" : pendingCount}
+              </span>
+            )}
           </div>
-        )}
-
-        {/* Décision */}
-        <div>
-          <Lbl dark={dark}>Décision <span className="text-[#E24B4A]">*</span></Lbl>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { value: "accepted",  label: "Accepter", icon: CheckCircle, active: "bg-[#22c55e]/12 border-[#22c55e]/40 text-[#22c55e]"  },
-              { value: "rejected",  label: "Refuser",  icon: XCircle,     active: "bg-[#E24B4A]/12 border-[#E24B4A]/40 text-[#E24B4A]"  },
-              { value: "partially", label: "Partiel",  icon: AlertCircle, active: "bg-[#60a5fa]/12 border-[#60a5fa]/40 text-[#60a5fa]"  },
-            ].map(({ value, label, icon: Icon, active }) => (
-              <button key={value} onClick={() => setDecision(value as any)}
-                className={`flex flex-col items-center gap-1.5 py-3 rounded-xl border-2 text-[12px] font-bold transition-all ${
-                  decision === value
-                    ? active
-                    : dark
-                      ? "border-white/[0.07] text-white/40 hover:border-white/20"
-                      : "border-black/[0.07] text-black/40 hover:border-black/20"
-                }`}>
-                <Icon size={17} />
-                {label}
-              </button>
-            ))}
-          </div>
+          <p style={U} className={`text-[13px] ${txtMain}`}>Dernières notifications</p>
+          <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${dark ? "bg-white/[0.07] text-white" : "bg-black/[0.05] text-[#111]"}`}>
+            5 récentes
+          </span>
         </div>
-
-        {/* Note */}
-        <div>
-          <Lbl dark={dark}>Note</Lbl>
-          <input value={note} onChange={e => setNote(e.target.value)}
-            placeholder="Note optionnelle..." className={inpCls(dark)} />
-        </div>
-
-        {error && (
-          <div className="px-4 py-3 bg-[#E24B4A]/10 border border-[#E24B4A]/20 rounded-xl">
-            <p className="text-[12px] text-[#E24B4A] font-medium">{error}</p>
-          </div>
-        )}
-      </div>
-      <MFoot dark={dark}>
-        <CancelBtn onClick={onClose} dark={dark} />
-        <button onClick={handleSubmit} disabled={respond.isPending}
-          className="flex-1 py-3 rounded-xl bg-[#FFD600] text-black text-[13px] font-bold hover:bg-yellow-300 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors">
-          {respond.isPending
-            ? <><span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />Envoi...</>
-            : "Confirmer la décision"}
+        <button onClick={onViewAll}
+          className="flex items-center gap-1 text-[11px] font-bold text-[#FFD600] hover:text-yellow-300 transition-colors">
+          Voir tout <ChevronRight size={13} />
         </button>
-      </MFoot>
-    </Modal>
+      </div>
+
+      {last5.map((n, i) => {
+        const st        = DECISION_STATUS[n.decision] ?? { label: n.decision, cls: "", darkCls: "", icon: AlertCircle };
+        const Icon      = st.icon;
+        const stCls     = dark ? st.darkCls : st.cls;
+        const isPending = n.decision === "pending";
+        return (
+          <motion.div key={n.id}
+            initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}
+            className={`flex items-center gap-4 px-5 py-3 ${i < last5.length - 1 ? `border-b ${divider}` : ""} ${
+              isPending ? (dark ? "bg-[#FFD600]/[0.025]" : "bg-[#FFFDF0]") : ""
+            } transition-colors`}>
+            <div className={`flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center ${
+              isPending ? "bg-[#FFD600]/15" : dark ? "bg-white/[0.06]" : "bg-black/[0.04]"
+            }`}>
+              <Icon size={13} className={isPending ? "text-[#c49a00]" : dark ? "text-white" : "text-[#111]"} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span style={U} className={`text-[11px] font-mono ${txtMain}`}>{n.transfer_reference}</span>
+                <span className={`text-[10px] ${txtMut}`}>·</span>
+                <span className={`text-[11px] font-semibold truncate ${txtMain}`}>{n.source_warehouse_nom}</span>
+                <ArrowRight size={10} className="text-[#c49a00] flex-shrink-0" />
+                <span className={`text-[11px] font-semibold truncate ${txtMain}`}>{n.destination_warehouse_nom}</span>
+              </div>
+              <p className={`text-[10px] mt-0.5 font-medium ${txtMut}`}>
+                {new Date(n.created_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}
+                {n.lines?.length > 0 && <> · <span className="font-semibold">{n.lines.length} produit{n.lines.length > 1 ? "s" : ""}</span></>}
+              </p>
+            </div>
+            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold flex-shrink-0 ${stCls}`}>
+              <Icon size={9} />{st.label}
+            </span>
+          </motion.div>
+        );
+      })}
+
+      {notifications.length > 5 && (
+        <div className={`border-t ${divider}`}>
+          <button onClick={onViewAll}
+            className={`w-full flex items-center justify-center gap-1.5 py-3 text-[11px] font-bold transition-colors ${
+              dark ? "text-white hover:bg-white/[0.03]" : "text-[#111] hover:bg-black/[0.02]"
+            }`}>
+            Voir les {notifications.length} notifications <ChevronRight size={12} />
+          </button>
+        </div>
+      )}
+    </motion.div>
   );
 }
 
 /* ══════════════════════════════════════════════════════════════ */
-/*  PAGE                                                          */
-/* ══════════════════════════════════════════════════════════════ */
 export default function TransfersPage() {
-  const dark = useDarkMode();
+  const dark   = useDarkMode();
+  const router = useRouter();
 
-  const [tab, setTab]               = useState<"transferts" | "notifications">("transferts");
-  const [search, setSearch]         = useState("");
-  const [statusFilter, setStatusFilter]     = useState("");
-  const [decisionFilter, setDecisionFilter] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const [selected, setSelected]     = useState<any>(null);
+  const [search, setSearch]             = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [showCreate, setShowCreate]     = useState(false);
 
   const { data: transfers,     isLoading: transfersLoading, isError: transfersError } = useTransfers();
-  const { data: notifications, isLoading: notifLoading,     isError: notifError }     = useNotifications(
-    decisionFilter ? { decision: decisionFilter } : undefined
-  );
+  const { data: notifications, isLoading: notifLoading }                              = useNotifications();
   const cancelTransfer = useCancelTransfer();
 
   const filteredTransfers = (transfers ?? []).filter((t: any) =>
@@ -436,241 +403,180 @@ export default function TransfersPage() {
 
   const pendingCount = (notifications ?? []).filter((n: any) => n.decision === "pending").length;
 
-  /* ── tokens ── */
-  const txtMain = dark ? "text-white"    : "text-[#111]";
-  const txtSub  = dark ? "text-white/70" : "text-[#333]";
-  const txtMut  = dark ? "text-white/50" : "text-[#555]";
+  const txtMain = dark ? "text-white" : "text-[#111]";
+  const txtMut  = dark ? "text-white" : "text-[#111]";
   const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
   const divider = dark ? "border-white/[0.07]" : "border-black/[0.07]";
-  const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]";
+  const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
   const thBg    = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
 
   const kpis = [
-    {
-      label: "Total transferts",
-      value: transfers?.length ?? 0,
-      sub:   "tous statuts",
-      icon:  ArrowLeftRight,
-      accent: true,
-    },
-    {
-      label: "Terminés",
-      value: (transfers ?? []).filter((t: any) => t.status === "done").length,
-      sub:   "transferts complétés",
-      icon:  CheckCircle,
-      accent: false,
-    },
-    {
-      label: "Brouillons",
-      value: (transfers ?? []).filter((t: any) => t.status === "draft").length,
-      sub:   "en attente d'envoi",
-      icon:  ArrowLeftRight,
-      accent: false,
-    },
-    {
-      label: "Notifications",
-      value: pendingCount,
-      sub:   "en attente de réponse",
-      icon:  Bell,
-      accent: false,
-      alert: pendingCount > 0,
-    },
+    { label: "Total transferts", value: transfers?.length ?? 0,                                            sub: "tous statuts",          icon: ArrowLeftRight, accent: true,  alert: false },
+    { label: "Terminés",         value: (transfers ?? []).filter((t: any) => t.status === "done").length,  sub: "transferts complétés",  icon: CheckCircle,   accent: false, alert: false },
+    { label: "Brouillons",       value: (transfers ?? []).filter((t: any) => t.status === "draft").length, sub: "en attente d'envoi",    icon: ArrowLeftRight, accent: false, alert: false },
+    { label: "Notifications",    value: pendingCount,                                                       sub: "en attente de réponse", icon: Bell,           accent: false, alert: pendingCount > 0 },
   ];
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}
-      className="space-y-5">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="space-y-5">
 
       {showCreate && typeof window !== "undefined" && createPortal(
         <CreateTransferDialog onClose={() => setShowCreate(false)} dark={dark} />, document.body
       )}
-      {selected && typeof window !== "undefined" && createPortal(
-        <RespondDialog notification={selected} onClose={() => setSelected(null)} dark={dark} />, document.body
-      )}
 
-      {/* ── KPI Cards ── */}
-      <div className="grid grid-cols-4 gap-3">
-        {kpis.map(({ label, value, sub, icon: Icon, accent, alert }, i) => {
-          const isAlert = alert && !accent;
-          return (
-            <motion.div key={label}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.07, duration: 0.4 }}
-              className={`rounded-2xl p-5 flex flex-col gap-3 ${
-                accent
-                  ? "bg-[#FFD600]"
-                  : isAlert
-                  ? dark ? "bg-[#E24B4A]/10 border border-[#E24B4A]/20" : "bg-[#E24B4A]/6 border border-[#E24B4A]/15"
-                  : cardBg
-              }`}
-            >
-              <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-                accent ? "bg-black/10" : isAlert ? "bg-[#E24B4A]/15" : "bg-[#FFD600]/10"
-              }`}>
-                <Icon size={18} className={
-                  accent ? "text-black" : isAlert ? "text-[#E24B4A]" : "text-[#FFD600]"
-                } />
-              </div>
-              <div>
-                <p className={`text-[10px] uppercase tracking-[0.12em] font-semibold mb-1 ${
-                  accent ? "text-black/55" : isAlert ? "text-[#E24B4A]/70" : txtMut
-                }`}>{label}</p>
-                <p style={U} className={`text-[28px] leading-none ${
-                  accent ? "text-black" : isAlert ? "text-[#E24B4A]" : txtMain
-                }`}>
-                  {value}
-                </p>
-                <p className={`text-[11px] mt-1 ${
-                  accent ? "text-black/50" : isAlert ? "text-[#E24B4A]/60" : txtMut
-                }`}>{sub}</p>
-              </div>
-            </motion.div>
-          );
-        })}
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="flex items-center gap-2">
+            <ArrowLeftRight size={18} className="text-[#FFD600]" />
+            <h1 style={U} className={`text-[22px] ${txtMain}`}>Transferts</h1>
+          </div>
+          <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Gestion des transferts inter-entrepôts</p>
+        </div>
+        <button onClick={() => setShowCreate(true)}
+          className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFD600] text-black text-[13px] font-bold hover:bg-yellow-300 transition-colors">
+          <Plus size={15} />Nouveau transfert
+        </button>
       </div>
 
-      {/* ── Main card ── */}
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.32, duration: 0.4 }}
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {kpis.map(({ label, value, sub, icon: Icon, accent, alert }, i) => (
+          <motion.div key={label}
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4 }}
+            className={`rounded-2xl p-5 flex flex-col gap-3 relative overflow-hidden cursor-pointer ${
+              accent
+                ? "bg-[#FFD600]"
+                : alert
+                  ? dark ? "bg-[#E24B4A]/10 border border-[#E24B4A]/20" : "bg-[#E24B4A]/6 border border-[#E24B4A]/15"
+                  : cardBg
+            }`}
+            onClick={label === "Notifications" ? () => router.push(NOTIF_ROUTE) : undefined}
+          >
+            {!accent && (
+              <div style={{
+                position: "absolute", bottom: -20, right: -10, width: 100, height: 80, borderRadius: "50%",
+                background: dark
+                  ? "radial-gradient(ellipse, rgba(255,247,46,0.07) 0%, rgba(222,174,41,0.03) 55%, transparent 75%)"
+                  : "radial-gradient(ellipse, rgba(255,247,46,0.20) 0%, rgba(222,174,41,0.08) 55%, transparent 75%)",
+                filter: "blur(14px)", pointerEvents: "none",
+              }} />
+            )}
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+              accent ? "bg-black/10" : alert ? "bg-[#E24B4A]/15" : "bg-[#FFD600]/10"
+            }`}>
+              <Icon size={18} className={accent ? "text-black" : alert ? "text-[#E24B4A]" : "text-[#FFD600]"} />
+            </div>
+            <div>
+              <p className={`text-[10px] uppercase tracking-[0.12em] font-semibold mb-1 ${accent ? "text-black/60" : alert ? "text-[#E24B4A]/80" : txtMut}`}>{label}</p>
+              <p style={U} className={`text-[28px] leading-none ${accent ? "text-black" : alert ? "text-[#E24B4A]" : txtMain}`}>{value}</p>
+              <p className={`text-[11px] mt-1 font-medium ${accent ? "text-black/50" : alert ? "text-[#E24B4A]/60" : txtMut}`}>{sub}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Bandeau notifs */}
+      {!notifLoading && (notifications ?? []).length > 0 && (
+        <RecentNotificationsBanner
+          notifications={notifications ?? []}
+          dark={dark}
+          onViewAll={() => router.push(NOTIF_ROUTE)}
+        />
+      )}
+
+      {/* Tableau transferts */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32, duration: 0.4 }}
         className={`${cardBg} rounded-2xl overflow-hidden`}>
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
 
-        {/* Tabs + filtres */}
-        <div className={`flex items-center flex-wrap border-b ${divider}`}>
-          <div className="flex">
-            {[
-              { key: "transferts",    label: "Transferts",    icon: ArrowLeftRight, count: transfers?.length ?? 0,     badge: 0           },
-              { key: "notifications", label: "Notifications", icon: Bell,           count: notifications?.length ?? 0, badge: pendingCount },
-            ].map(({ key, label, icon: Icon, count, badge }) => (
-              <button key={key}
-                onClick={() => { setTab(key as any); setSearch(""); setStatusFilter(""); setDecisionFilter(""); }}
-                className={`flex items-center gap-2 px-5 py-3.5 text-[13px] font-semibold transition-all border-b-2 ${
-                  tab === key ? "border-[#FFD600] text-[#FFD600]" : `border-transparent ${txtMut}`
-                }`}>
-                <Icon size={14} />
-                {label}
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                  tab === key ? "bg-[#FFD600] text-black"
-                  : dark ? "bg-white/[0.07] text-white/50" : "bg-black/[0.05] text-[#555]"
-                }`}>{count}</span>
-                {badge > 0 && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-[#E24B4A] text-white">{badge}</span>
-                )}
-              </button>
-            ))}
+        <div className={`flex items-center gap-3 px-5 py-3.5 border-b ${divider}`}>
+          <p style={U} className={`text-[13px] flex-1 ${txtMain}`}>
+            Liste des transferts
+            <span className={`ml-2 text-[11px] font-normal ${txtMut}`}>({filteredTransfers.length})</span>
+          </p>
+          <div className="relative">
+            <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
+            <input type="text" placeholder="Rechercher..." value={search} onChange={e => setSearch(e.target.value)}
+              className={`pl-9 pr-4 py-2.5 text-[12px] rounded-xl border w-40 focus:outline-none transition-colors ${
+                dark
+                  ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/40 focus:border-[#FFD600]/40"
+                  : "bg-white border-black/[0.07] text-[#111] placeholder:text-[#111]/40 focus:border-[#FFD600]/60"
+              }`} />
           </div>
-
-          {/* Filtres */}
-          <div className="ml-auto mr-4 flex items-center gap-2 py-2">
-            {tab === "transferts" && (
-              <>
-                <div className="relative">
-                  <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
-                  <input type="text" placeholder="Rechercher..." value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className={`pl-9 pr-4 py-2.5 text-[12px] rounded-xl border w-40 focus:outline-none transition-colors ${
-                      dark
-                        ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/30 focus:border-[#FFD600]/40"
-                        : "bg-white border-black/[0.07] text-[#111] placeholder:text-black/30 focus:border-[#FFD600]/60"
-                    }`} />
-                </div>
-                <SelectField dark={dark} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-                  <option value="">Tous les statuts</option>
-                  <option value="draft">Brouillon</option>
-                  <option value="done">Terminé</option>
-                  <option value="partially">Partiellement accepté</option>
-                  <option value="rejected">Refusé</option>
-                </SelectField>
-                <button onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFD600] text-black text-[12px] font-bold hover:bg-yellow-300 transition-colors">
-                  <Plus size={14} /> Nouveau
-                </button>
-              </>
-            )}
-            {tab === "notifications" && (
-              <SelectField dark={dark} value={decisionFilter} onChange={e => setDecisionFilter(e.target.value)}>
-                <option value="">Toutes</option>
-                <option value="pending">En attente</option>
-                <option value="accepted">Acceptées</option>
-                <option value="rejected">Refusées</option>
-                <option value="partially">Partielles</option>
-              </SelectField>
-            )}
-          </div>
+          <SelectField dark={dark} value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
+            <option value="">Tous les statuts</option>
+            <option value="draft">Brouillon</option>
+            <option value="done">Terminé</option>
+            <option value="partially">Partiellement accepté</option>
+            <option value="rejected">Refusé</option>
+          </SelectField>
         </div>
 
-        {/* ── Tab Transferts ── */}
-        {tab === "transferts" && (
+        {transfersLoading && (
+          <div className="flex items-center justify-center py-16">
+            <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
+        {transfersError && (
+          <div className="flex items-center justify-center py-16 text-[13px] text-[#E24B4A]">
+            Impossible de charger les transferts.
+          </div>
+        )}
+        {!transfersLoading && !transfersError && filteredTransfers.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16 gap-3">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${dark ? "bg-white/[0.05]" : "bg-[#FFD600]/10"}`}>
+              <ArrowLeftRight size={22} className="text-[#FFD600]" />
+            </div>
+            <p className={`text-[13px] font-medium ${txtMut}`}>Aucun transfert trouvé</p>
+            <button onClick={() => setShowCreate(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFD600] text-black text-[12px] font-bold hover:bg-yellow-300 transition-colors">
+              <Plus size={13} />Créer un transfert
+            </button>
+          </div>
+        )}
+        {!transfersLoading && !transfersError && filteredTransfers.length > 0 && (
           <>
-            {transfersLoading && (
-              <div className="flex items-center justify-center py-16">
-                <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-            {transfersError && (
-              <div className="flex items-center justify-center py-16 text-[13px] text-[#E24B4A]">
-                Impossible de charger les transferts.
-              </div>
-            )}
-            {!transfersLoading && !transfersError && filteredTransfers.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 gap-3">
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
-                  dark ? "bg-white/[0.05]" : "bg-black/[0.04]"
-                }`}>
-                  <ArrowLeftRight size={22} className={txtMut} />
-                </div>
-                <p className={`text-[13px] font-medium ${txtMut}`}>Aucun transfert trouvé</p>
-                <button onClick={() => setShowCreate(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FFD600] text-black text-[12px] font-bold hover:bg-yellow-300 transition-colors">
-                  <Plus size={13} /> Créer un transfert
-                </button>
-              </div>
-            )}
-            {!transfersLoading && !transfersError && filteredTransfers.length > 0 && (
+            <div className="overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className={`${thBg} border-b ${divider}`}>
-                    {["Référence","Source","Destination","Créé par","Date","Statut","Actions"].map(h => (
-                      <th key={h} className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>{h}</th>
+                    {["Référence","Trajet","Créé par","Date","Statut","Actions"].map(h => (
+                      <th key={h} className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut} whitespace-nowrap`}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {filteredTransfers.map((t: any, i: number) => {
-                    const st = TRANSFER_STATUS[t.status] ?? {
-                      label: t.status_display ?? t.status,
-                      light: "bg-black/[0.05] text-[#555] border border-black/[0.07]",
-                      dark:  "bg-white/10 text-white/50 border border-white/10",
-                    };
+                    const st    = TRANSFER_STATUS[t.status];
+                    const stCls = st ? (dark ? st.darkCls : st.cls) : (dark ? "bg-white/10 text-white border border-white/10" : "bg-black/[0.05] text-[#111] border border-black/[0.07]");
+                    const stLbl = st?.label ?? t.status_display ?? t.status;
                     return (
                       <motion.tr key={t.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.03 }}
+                        initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
                         className={`border-b ${divider} transition-colors ${rowHov}`}>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[12px] ${txtMut}`}>{t.reference}</p>
+                        <td className="px-5 py-4">
+                          <p style={U} className={`text-[12px] font-mono ${txtMain}`}>{t.reference}</p>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{t.source_warehouse_nom}</p>
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[12px] font-semibold ${txtMain}`}>{t.source_warehouse_nom}</span>
+                            <div className="w-6 h-6 rounded-full bg-[#FFD600]/15 flex items-center justify-center flex-shrink-0">
+                              <ArrowRight size={11} className="text-[#c49a00]" />
+                            </div>
+                            <span className={`text-[12px] font-semibold ${txtMain}`}>{t.destination_warehouse_nom}</span>
+                          </div>
                         </td>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{t.destination_warehouse_nom}</p>
+                        <td className={`px-5 py-4 text-[13px] font-medium ${txtMut}`}>{t.created_by?.username ?? "—"}</td>
+                        <td className={`px-5 py-4 text-[12px] font-medium ${txtMut}`}>{new Date(t.created_at).toLocaleDateString("fr-FR")}</td>
+                        <td className="px-5 py-4">
+                          <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold ${stCls}`}>{stLbl}</span>
                         </td>
-                        <td className={`px-5 py-3.5 text-[13px] ${txtSub}`}>{t.created_by?.username ?? "—"}</td>
-                        <td className={`px-5 py-3.5 text-[12px] ${txtMut}`}>
-                          {new Date(t.created_at).toLocaleDateString("fr-FR")}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className={`inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            dark ? st.dark : st.light
-                          }`}>{st.label}</span>
-                        </td>
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-4">
                           {t.status === "draft" && (
                             <button onClick={() => cancelTransfer.mutate(t.id)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E24B4A]/20 text-[11px] font-semibold text-[#E24B4A] hover:bg-[#E24B4A]/8 transition-colors">
-                              <XCircle size={12} /> Annuler
+                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-[#E24B4A]/20 text-[11px] font-bold text-[#E24B4A] hover:bg-[#E24B4A]/10 transition-colors">
+                              <XCircle size={12} />Annuler
                             </button>
                           )}
                         </td>
@@ -679,88 +585,8 @@ export default function TransfersPage() {
                   })}
                 </tbody>
               </table>
-            )}
-          </>
-        )}
-
-        {/* ── Tab Notifications ── */}
-        {tab === "notifications" && (
-          <>
-            {notifLoading && (
-              <div className="flex items-center justify-center py-16">
-                <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
-              </div>
-            )}
-            {notifError && (
-              <div className="flex items-center justify-center py-16 text-[13px] text-[#E24B4A]">
-                Impossible de charger les notifications.
-              </div>
-            )}
-            {!notifLoading && !notifError && (notifications ?? []).length === 0 && (
-              <div className={`flex items-center justify-center py-16 text-[13px] ${txtMut}`}>
-                Aucune notification
-              </div>
-            )}
-            {!notifLoading && !notifError && (notifications ?? []).length > 0 && (
-              <table className="w-full">
-                <thead>
-                  <tr className={`${thBg} border-b ${divider}`}>
-                    {["Référence","Source","Destination","Produits","Date","Statut","Action"].map(h => (
-                      <th key={h} className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(notifications ?? []).map((n: any, i: number) => {
-                    const st   = DECISION_STATUS[n.decision] ?? {
-                      label: n.status_display,
-                      light: "bg-black/[0.05] text-[#555] border border-black/[0.07]",
-                      dark:  "bg-white/10 text-white/50 border border-white/10",
-                      icon:  AlertCircle,
-                    };
-                    const Icon = st.icon;
-                    return (
-                      <motion.tr key={n.id}
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: i * 0.03 }}
-                        className={`border-b ${divider} transition-colors ${rowHov}`}>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[12px] ${txtMut}`}>{n.transfer_reference}</p>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{n.source_warehouse_nom}</p>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{n.destination_warehouse_nom}</p>
-                        </td>
-                        <td className={`px-5 py-3.5 text-[13px] ${txtSub}`}>
-                          {n.lines?.length > 0 ? `${n.lines.length} produit${n.lines.length > 1 ? "s" : ""}` : "—"}
-                        </td>
-                        <td className={`px-5 py-3.5 text-[12px] ${txtMut}`}>
-                          {new Date(n.created_at).toLocaleDateString("fr-FR")}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                            dark ? st.dark : st.light
-                          }`}>
-                            <Icon size={11} />{st.label}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5">
-                          {n.decision === "pending" && (
-                            <button onClick={() => setSelected(n)}
-                              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#FFD600] text-black text-[11px] font-bold hover:bg-yellow-300 transition-colors">
-                              Répondre
-                            </button>
-                          )}
-                        </td>
-                      </motion.tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
+            </div>
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-[#FFD600]/30 to-transparent" />
           </>
         )}
       </motion.div>
