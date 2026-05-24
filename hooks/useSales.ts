@@ -20,6 +20,10 @@ async function fetchAllPages<T = unknown>(url: string): Promise<T[]> {
   return allResults;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   INTERFACES
+══════════════════════════════════════════════════════════════ */
+
 export interface Vente {
   id: number;
   ref_vente: string;
@@ -105,16 +109,69 @@ export interface SalesSummary {
   }>;
 }
 
+export interface Payment {
+  id: number;
+  ref_paiement: string;
+  montant: number;
+  date_paiement: string;
+  mode_paiement: string;
+  mode_paiement_display: string;
+  type_paiement: string;
+  type_paiement_display: string;
+  canal: string;
+  canal_display: string;
+  facture_reference: string | null;
+  client: number;
+  client_nom: string | null;
+  facture_associee: number | null;
+  commande_associee: number | null;
+  vente_associee: number | null;
+  numero_reference: string | null;
+  note: string | null;
+  piece_jointe: string | null;
+  created_at: string;
+}
+
+export interface ZoneLivraison {
+  id: number;
+  nom: string;
+  frais_base: number;
+  villes_couvertes: string;
+  est_active: boolean;
+}
+
+export interface Product {
+  id: number;
+  designation: string;
+  reference: string;
+  selling_price: number;
+  brand_name: string;
+}
+
+export interface Client {
+  id: number;
+  username: string;
+  email: string;
+  prenom: string;
+  nom: string;
+  telephone?: string | null;
+  nom_complet?: string;
+  role: string;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   VENTES
+══════════════════════════════════════════════════════════════ */
+
 export function useSales(
   filters?: { statut?: string; canal?: string; client?: number },
   options?: { enabled?: boolean }
 ) {
   const normalizedFilters = {
     statut: filters?.statut || undefined,
-    canal: filters?.canal || undefined,
+    canal:  filters?.canal  || undefined,
     client: filters?.client || undefined,
   };
-  // Remove undefined values
   const cleanFilters = Object.fromEntries(
     Object.entries(normalizedFilters).filter(([_, v]) => v !== undefined)
   );
@@ -123,10 +180,9 @@ export function useSales(
     queryFn: async () => {
       const params = new URLSearchParams();
       if (cleanFilters.statut) params.append("statut", String(cleanFilters.statut));
-      if (cleanFilters.canal) params.append("canal", String(cleanFilters.canal));
+      if (cleanFilters.canal)  params.append("canal",  String(cleanFilters.canal));
       if (cleanFilters.client) params.append("client", String(cleanFilters.client));
-      const url = `/api/sales/ventes/?${params.toString()}`;
-      return await fetchAllPages<Vente>(url);
+      return await fetchAllPages<Vente>(`/api/sales/ventes/?${params.toString()}`);
     },
     enabled: options?.enabled ?? true,
   });
@@ -140,55 +196,6 @@ export function useSale(id: number) {
       return res.data;
     },
     enabled: !!id,
-  });
-}
-
-export function useCommandes(
-  filters?: { status?: string; canal?: string; client?: number },
-  options?: { enabled?: boolean }
-) {
-  const normalizedFilters = {
-    status: filters?.status || undefined,
-    canal: filters?.canal || undefined,
-    client: filters?.client || undefined,
-  };
-  // Remove undefined values
-  const cleanFilters = Object.fromEntries(
-    Object.entries(normalizedFilters).filter(([_, v]) => v !== undefined)
-  );
-  return useQuery({
-    queryKey: ["commandes", cleanFilters],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (cleanFilters.status) params.append("status", String(cleanFilters.status));
-      if (cleanFilters.canal) params.append("canal", String(cleanFilters.canal));
-      if (cleanFilters.client) params.append("client", String(cleanFilters.client));
-      const url = `/api/reports/commandes/?${params.toString()}`;
-      return await fetchAllPages<Commande>(url);
-    },
-    enabled: options?.enabled ?? true,
-  });
-}
-
-export function useCreateCommande() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (data: {
-      total: number;
-      mode_paiement: "en_ligne" | "livraison";
-      rue_livraison?: string;
-      ville_livraison?: string;
-      code_postal_livraison?: string;
-      gouvernorat_livraison?: string;
-      total_taxe?: number;
-      frais_livraison?: number;
-    }) => {
-      const res = await api.post("/api/reports/commandes/", data);
-      return res.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["commandes"], exact: false });
-    },
   });
 }
 
@@ -225,14 +232,14 @@ export function useCreateSale() {
       }>;
     }) => {
       const res = await api.post("/api/sales/create/", {
-        vente: data,
-        lignes: data.lignes
+        vente:  data,
+        lignes: data.lignes,
       });
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sales"], exact: false });
-      queryClient.refetchQueries({ queryKey: ["sales"], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sales"],         exact: false });
+      queryClient.refetchQueries({   queryKey: ["sales"],         exact: false });
       queryClient.invalidateQueries({ queryKey: ["sales-summary"], exact: false });
     },
   });
@@ -242,18 +249,20 @@ export function useCreateSalePayment() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      vente_id: number;
-      payment_type: "TOTAL" | "PARTIAL";
-      montant?: number;
-      mode_paiement: "ESPECES" | "CARTE_BANCAIRE" | "CHEQUE";
+      vente_id:          number;
+      payment_type:      "TOTAL" | "PARTIAL";
+      montant?:          number;
+      mode_paiement:     "ESPECES" | "CARTE_BANCAIRE" | "CHEQUE";
+      numero_reference?: string;
     }) => {
       const res = await api.post("/api/sales/payments/create/", data);
       return res.data;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["sales"], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sales"],                    exact: false });
       queryClient.invalidateQueries({ queryKey: ["sale", variables.vente_id], exact: false });
-      queryClient.invalidateQueries({ queryKey: ["sales-summary"], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sales-summary"],            exact: false });
+      queryClient.invalidateQueries({ queryKey: ["payments"],                 exact: false });
     },
   });
 }
@@ -266,8 +275,8 @@ export function useUpdateSale(id: number) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sales"], exact: false });
-      queryClient.invalidateQueries({ queryKey: ["sale", id], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sales"],         exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sale", id],      exact: false });
       queryClient.invalidateQueries({ queryKey: ["sales-summary"], exact: false });
     },
   });
@@ -281,8 +290,8 @@ export function useAnnulerVente(id: number) {
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["sales"], exact: false });
-      queryClient.invalidateQueries({ queryKey: ["sale", id], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sales"],         exact: false });
+      queryClient.invalidateQueries({ queryKey: ["sale", id],      exact: false });
       queryClient.invalidateQueries({ queryKey: ["sales-summary"], exact: false });
     },
   });
@@ -303,33 +312,15 @@ export function useConfirmerVente(id: number) {
   });
 }
 
-export interface Payment {
-  id: number;
-  ref_paiement: string;
-  montant: number;
-  date_paiement: string;
-  mode_paiement: string;
-  mode_paiement_display: string;
-  type_paiement: string;
-  type_paiement_display: string;
-  canal: string;
-  canal_display: string;
-  facture_reference: string | null;
-  client: number;
-  facture_associee: number | null;
-  commande_associee: number | null;
-  vente_associee: number | null;
-  numero_reference: string | null;
-  note: string | null;
-  piece_jointe: string | null;
-  created_at: string;
-}
+/* ══════════════════════════════════════════════════════════════
+   PAIEMENTS
+══════════════════════════════════════════════════════════════ */
 
 export function usePayments(
   filters?: {
-    type_paiement?: string;
-    client?: number;
-    vente_associee?: number;
+    type_paiement?:     string;
+    client?:            number;
+    vente_associee?:    number;
     commande_associee?: number;
   },
   options?: { enabled?: boolean }
@@ -338,12 +329,20 @@ export function usePayments(
     queryKey: ["payments", filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters?.type_paiement) params.append("type_paiement", filters.type_paiement);
-      if (filters?.client) params.append("client", String(filters.client));
-      if (filters?.vente_associee) params.append("vente_associee", String(filters.vente_associee));
+      if (filters?.type_paiement)     params.append("type_paiement",     filters.type_paiement);
+      if (filters?.client)            params.append("client",            String(filters.client));
+      if (filters?.vente_associee)    params.append("vente_associee",    String(filters.vente_associee));
       if (filters?.commande_associee) params.append("commande_associee", String(filters.commande_associee));
-      const res = await api.get(`/api/payments/?${params.toString()}`);
-      return Array.isArray(res.data) ? res.data : res.data.results ?? [];
+
+      const all = await fetchAllPages<Payment>(`/api/payments/?${params.toString()}`);
+
+      // Déduplique par id
+      const seen = new Set<number>();
+      return all.filter((p: any) => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      });
     },
     enabled: options?.enabled ?? true,
   });
@@ -353,21 +352,21 @@ export function useCreatePayment() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      montant: number;
-      mode_paiement: string;
-      type_paiement: "ENTRANT" | "SORTANT";
-      canal: string;
-      client: number;
-      facture_associee?: number;
+      montant:            number;
+      mode_paiement:      string;
+      type_paiement:      "ENTRANT" | "SORTANT";
+      canal:              string;
+      client:             number;
+      facture_associee?:  number;
       commande_associee?: number;
-      numero_reference?: string;
-      note?: string;
+      numero_reference?:  string;
+      note?:              string;
     }) => {
       const res = await api.post("/api/payments/", data);
       return res.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["payments"], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["payments"],  exact: false });
       queryClient.invalidateQueries({ queryKey: ["commandes"], exact: false });
     },
   });
@@ -387,19 +386,65 @@ export function useProcessCommandePayment() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["commandes"], exact: false });
-      queryClient.invalidateQueries({ queryKey: ["payments"], exact: false });
+      queryClient.invalidateQueries({ queryKey: ["payments"],  exact: false });
     },
   });
 }
 
-/* ── Zones Livraison Hook ──────────────────────────────────── */
-export interface ZoneLivraison {
-  id: number;
-  nom: string;
-  frais_base: number;
-  villes_couvertes: string;
-  est_active: boolean;
+/* ══════════════════════════════════════════════════════════════
+   COMMANDES
+══════════════════════════════════════════════════════════════ */
+
+export function useCommandes(
+  filters?: { status?: string; canal?: string; client?: number },
+  options?: { enabled?: boolean }
+) {
+  const normalizedFilters = {
+    status: filters?.status || undefined,
+    canal:  filters?.canal  || undefined,
+    client: filters?.client || undefined,
+  };
+  const cleanFilters = Object.fromEntries(
+    Object.entries(normalizedFilters).filter(([_, v]) => v !== undefined)
+  );
+  return useQuery({
+    queryKey: ["commandes", cleanFilters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (cleanFilters.status) params.append("status", String(cleanFilters.status));
+      if (cleanFilters.canal)  params.append("canal",  String(cleanFilters.canal));
+      if (cleanFilters.client) params.append("client", String(cleanFilters.client));
+      return await fetchAllPages<Commande>(`/api/reports/commandes/?${params.toString()}`);
+    },
+    enabled: options?.enabled ?? true,
+  });
 }
+
+export function useCreateCommande() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: {
+      total: number;
+      mode_paiement: "en_ligne" | "livraison";
+      rue_livraison?: string;
+      ville_livraison?: string;
+      code_postal_livraison?: string;
+      gouvernorat_livraison?: string;
+      total_taxe?: number;
+      frais_livraison?: number;
+    }) => {
+      const res = await api.post("/api/reports/commandes/", data);
+      return res.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["commandes"], exact: false });
+    },
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   ZONES LIVRAISON
+══════════════════════════════════════════════════════════════ */
 
 export function useZonesLivraison() {
   return useQuery<ZoneLivraison[]>({
@@ -411,14 +456,9 @@ export function useZonesLivraison() {
   });
 }
 
-/* ── Products Hook ──────────────────────────────────────────── */
-export interface Product {
-  id: number;
-  designation: string;
-  reference: string;
-  selling_price: number;
-  brand_name: string;
-}
+/* ══════════════════════════════════════════════════════════════
+   PRODUITS
+══════════════════════════════════════════════════════════════ */
 
 export function useProducts(search?: string) {
   return useQuery({
@@ -432,17 +472,9 @@ export function useProducts(search?: string) {
   });
 }
 
-/* ── Users/Clients Hook ────────────────────────────────────── */
-export interface Client {
-  id: number;
-  username: string;
-  email: string;
-  prenom: string;
-  nom: string;
-  telephone?: string | null;
-  nom_complet?: string;
-  role: string;
-}
+/* ══════════════════════════════════════════════════════════════
+   CLIENTS
+══════════════════════════════════════════════════════════════ */
 
 export function useClients(search?: string) {
   return useQuery({
@@ -457,7 +489,10 @@ export function useClients(search?: string) {
   });
 }
 
-/* ── Current User Hook ──────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════
+   CURRENT USER
+══════════════════════════════════════════════════════════════ */
+
 export function useUser() {
   return useQuery({
     queryKey: ["user"],
@@ -465,6 +500,6 @@ export function useUser() {
       const res = await api.get("/api/users/me/");
       return res.data;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
+    staleTime: 1000 * 60 * 5,
   });
 }

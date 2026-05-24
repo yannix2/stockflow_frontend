@@ -1,922 +1,518 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { usePayments } from "@/hooks/useSales";
-import { useCreatePaiement } from "@/hooks/usePurchases";
 import {
-  CreditCard,
-  Plus,
-  X,
-  Search,
-  CheckCircle,
-  Clock,
-  AlertTriangle,
-  Eye,
-  ChevronDown,
+  CreditCard, Search, CheckCircle, TrendingUp,
+  Eye, X, SlidersHorizontal, ArrowUpDown,
 } from "lucide-react";
 
-/* ── Font ────────────────────────────────────────────────────── */
 const U: React.CSSProperties = {
-  fontFamily: "var(--font-sans, 'Inter', system-ui, sans-serif)",
-  letterSpacing: "-0.02em",
+  fontFamily: "'Syne', 'Space Grotesk', var(--font-sans, system-ui, sans-serif)",
+  letterSpacing: "-0.04em",
   fontWeight: 800,
 };
 
-/* ── Helpers ─────────────────────────────────────────────────── */
 function fmtDT(val: number | string) {
   const n = Number(val);
   if (!n) return "0 DT";
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M DT`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k DT`;
+  if (n >= 1_000)     return `${(n / 1_000).toFixed(1)}k DT`;
   return `${n.toFixed(2)} DT`;
 }
-function getCode(p: any) {
-  return p.ref_paiement;
-}
 
-/* ── Statut paiement ─────────────────────────────────────────── */
-const STATUT_PAIEMENT: Record<
-  string,
-  { label: string; light: string; dark: string; dot: string }
-> = {
-  en_attente_paiement: {
-    label: "Non payé",
-    light: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20",
-    dark: "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20",
-    dot: "#E24B4A",
-  },
-  partiellement_paye: {
-    label: "Partiel",
-    light: "bg-[#60a5fa]/12 text-[#3b82f6] border border-[#60a5fa]/20",
-    dark: "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20",
-    dot: "#60a5fa",
-  },
-  paye: {
-    label: "Payé",
-    light: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20",
-    dark: "bg-[#22c55e]/12 text-[#22c55e] border border-[#22c55e]/20",
-    dot: "#22c55e",
-  },
+const MODE_COLORS: Record<string, string> = {
+  CARTE_BANCAIRE: "bg-[#6366f1]/10 text-[#6366f1] border-[#6366f1]/20",
+  CHEQUE:         "bg-[#f59e0b]/10 text-[#f59e0b] border-[#f59e0b]/20",
+  ESPECES:        "bg-[#22c55e]/10 text-[#22c55e] border-[#22c55e]/20",
+  VIREMENT:       "bg-[#60a5fa]/10 text-[#3b82f6] border-[#60a5fa]/20",
 };
 
-const MODE_PAIEMENT = ["virement", "cheque", "especes", "traite"];
+const TYPE_COLORS: Record<string, string> = {
+  ENTRANT: "bg-[#22c55e]/10 text-[#22c55e] border-[#22c55e]/20",
+  SORTANT: "bg-[#E24B4A]/10 text-[#E24B4A] border-[#E24B4A]/20",
+};
 
-/* ── Modal shell ─────────────────────────────────────────────── */
-function Modal({
-  children,
-  onClose,
-  dark,
-  wide = false,
-}: {
-  children: React.ReactNode;
-  onClose: () => void;
-  dark: boolean;
-  wide?: boolean;
+type SortKey = "date" | "montant";
+type SortDir = "asc" | "desc";
+
+/* ══════════════════════ MODAL ══════════════════════ */
+function Modal({ children, onClose, dark }: {
+  children: React.ReactNode; onClose: () => void; dark: boolean;
 }) {
   return (
-    <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/70 backdrop-blur-sm" onClick={onClose}>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} mx-4 rounded-2xl shadow-2xl flex flex-col border ${
+        onClick={e => e.stopPropagation()}
+        className={`w-full max-w-md mx-4 rounded-2xl shadow-2xl flex flex-col overflow-hidden border ${
           dark ? "bg-[#1a1a1a] border-white/[0.07]" : "bg-white border-black/[0.07]"
         }`}
-        style={{ maxHeight: "92vh" }}
-      >
+        style={{ maxHeight: "92vh" }}>
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29] flex-shrink-0" />
         {children}
       </motion.div>
     </div>
   );
 }
 
-function MHead({
-  title,
-  sub,
-  icon,
-  onClose,
-  dark,
-}: {
-  title: string;
-  sub?: string;
-  icon: React.ReactNode;
-  onClose: () => void;
-  dark: boolean;
+/* ══════════════════════ DETAIL DIALOG ══════════════════════ */
+function PaymentDetailDialog({ payment, onClose, dark }: {
+  payment: any; onClose: () => void; dark: boolean;
 }) {
-  const divCls = dark ? "border-white/[0.07]" : "border-black/[0.07]";
-  return (
-    <div
-      className={`flex-shrink-0 flex items-center justify-between px-6 py-5 border-b ${divCls}`}
-    >
-      <div className="flex items-center gap-3">
-        {icon}
-        <div>
-          <p style={U} className={`text-[15px] ${dark ? "text-white" : "text-[#111]"}`}>
-            {title}
-          </p>
-          {sub && (
-            <p className={`text-[11px] mt-0.5 ${dark ? "text-white/60" : "text-[#333]"}`}>{sub}</p>
-          )}
-        </div>
-      </div>
-      <button
-        onClick={onClose}
-        className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
-          dark
-            ? "border-white/[0.07] hover:bg-white/[0.07] text-white/50"
-            : "border-black/[0.07] hover:bg-black/[0.04] text-black/50"
-        }`}
-      >
-        <X size={14} />
-      </button>
-    </div>
+  const txtMain = dark ? "text-white"    : "text-[#111]";
+  const txtMut  = dark ? "text-white/60" : "text-[#111]/50";
+  const divCls  = dark ? "border-white/[0.07]" : "border-black/[0.07]";
+  const rowBg   = dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
+  const modeCls = MODE_COLORS[payment.mode_paiement] ?? (
+    dark ? "bg-white/10 text-white border-white/10" : "bg-black/[0.05] text-[#111] border-black/[0.07]"
   );
-}
-
-function MFoot({ children, dark }: { children: React.ReactNode; dark: boolean }) {
-  return (
-    <div
-      className={`flex-shrink-0 flex gap-3 px-6 py-4 border-t ${
-        dark ? "border-white/[0.07]" : "border-black/[0.07]"
-      }`}
-    >
-      {children}
-    </div>
+  const typeCls = TYPE_COLORS[payment.type_paiement] ?? (
+    dark ? "bg-white/10 text-white border-white/10" : "bg-black/[0.05] text-[#111] border-black/[0.07]"
   );
-}
-
-function CloseBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex-1 py-3 rounded-xl border text-[13px] font-bold transition-colors ${
-        dark
-          ? "border-white/[0.07] text-white hover:bg-white/[0.07]"
-          : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"
-      }`}
-    >
-      Fermer
-    </button>
-  );
-}
-
-function CancelBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex-1 py-3 rounded-xl border text-[13px] font-bold transition-colors ${
-        dark
-          ? "border-[#E24B4A]/25 text-white hover:bg-[#E24B4A]/10 hover:text-[#E24B4A] hover:border-[#E24B4A]/40"
-          : "border-[#E24B4A]/20 text-[#111] hover:bg-[#E24B4A]/8 hover:text-[#E24B4A] hover:border-[#E24B4A]/35"
-      }`}
-    >
-      Annuler
-    </button>
-  );
-}
-
-function inpCls(dark: boolean) {
-  return `w-full px-4 py-3 text-[13px] rounded-xl border transition-colors focus:outline-none ${
-    dark
-      ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/30 focus:border-[#FFD600]/40 [&>option]:bg-[#111] [&>option]:text-white"
-      : "bg-white border-black/[0.07] text-[#111] placeholder:text-black/30 focus:border-[#FFD600]/60 [&>option]:bg-white [&>option]:text-[#111]"
-  }`;
-}
-
-/* ── PaymentDetailDialog ───────────────────────────────────────── */
-function PaymentDetailDialog({
-  payment,
-  onClose,
-  dark,
-}: {
-  payment: any;
-  onClose: () => void;
-  dark: boolean;
-}) {
-  const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut = dark ? "text-white/60" : "text-[#333]";
-  const rowBg =
-    dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
 
   return (
     <Modal onClose={onClose} dark={dark}>
-      <MHead
-        title={payment.ref_paiement}
-        sub={`${payment.client_nom ?? `Client ${payment.client}`} · ${payment.mode_paiement}`}
-        icon={
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${
-              dark ? "bg-white/10" : "bg-[#111]"
-            }`}
-          >
+      <div className={`flex-shrink-0 flex items-center justify-between px-6 py-5 border-b ${divCls}`}>
+        <div className="flex items-center gap-3">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${dark ? "bg-white/10" : "bg-[#111]"}`}>
             <CreditCard size={17} className="text-white" />
           </div>
-        }
-        onClose={onClose}
-        dark={dark}
-      />
-
-      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <div className={`p-3 rounded-xl border ${rowBg}`}>
-            <p className={`text-[10px] uppercase tracking-wider mb-1.5 ${txtMut}`}>Date paiement</p>
-            <p style={U} className={`text-[13px] ${txtMain}`}>
-              {new Date(payment.date_paiement).toLocaleDateString("fr-FR")}
+          <div>
+            <p style={U} className={`text-[15px] ${txtMain}`}>{payment.ref_paiement}</p>
+            <p className={`text-[11px] mt-0.5 font-medium ${txtMut}`}>
+              {payment.client_nom ?? `Client ${payment.client}`}
             </p>
           </div>
-          <div className={`p-3 rounded-xl border ${rowBg}`}>
-            <p className={`text-[10px] uppercase tracking-wider mb-1.5 ${txtMut}`}>Mode paiement</p>
-            <p style={U} className={`text-[13px] ${txtMain}`}>{payment.mode_paiement}</p>
+        </div>
+        <button onClick={onClose} className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
+          dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white" : "border-black/[0.07] hover:bg-black/[0.04] text-[#111]"
+        }`}><X size={14} /></button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <div className="p-4 bg-[#FFD600] rounded-xl">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <p className="text-[10px] text-black/60 uppercase tracking-wider mb-1">Montant</p>
+              <p style={U} className="text-[24px] text-black">{fmtDT(payment.montant)}</p>
+            </div>
+            <div>
+              <p className="text-[10px] text-black/60 uppercase tracking-wider mb-1">Date</p>
+              <p style={U} className="text-[13px] text-black">
+                {new Date(payment.date_paiement).toLocaleDateString("fr-FR")}
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="p-4 bg-[#FFD600] rounded-xl">
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { label: "Montant", value: fmtDT(payment.montant), big: true },
-              { label: "Type", value: payment.type_paiement },
-            ].map(({ label, value, big }) => (
-              <div key={label}>
-                <p className="text-[10px] text-black/60 uppercase tracking-wider mb-1">{label}</p>
-                <p style={U} className={`text-black ${big ? "text-[16px]" : "text-[13px]"}`}>{value}</p>
-              </div>
-            ))}
-          </div>
+        <div className="flex gap-2 flex-wrap">
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${modeCls}`}>
+            {payment.mode_paiement_display ?? payment.mode_paiement}
+          </span>
+          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${typeCls}`}>
+            {payment.type_paiement_display ?? payment.type_paiement}
+          </span>
         </div>
 
         <div className={`p-4 rounded-xl border space-y-2 ${rowBg}`}>
           <p style={U} className={`text-[12px] mb-1 ${txtMain}`}>Détails</p>
           {[
-            { label: "Client", value: payment.client_nom ?? `Client ${payment.client}` },
-            { label: "Vente associée", value: payment.vente_associee ? `Vente ${payment.vente_associee}` : "—" },
+            { label: "Client",       value: payment.client_nom ?? `Client ${payment.client}` },
+            { label: "Référence",    value: payment.ref_paiement },
+            { label: "N° référence", value: payment.numero_reference ?? "—" },
+            { label: "Vente",        value: payment.vente_associee ? `Vente ${payment.vente_associee}` : "—" },
+            { label: "Facture",      value: payment.facture_reference ?? "—" },
+            { label: "Canal",        value: payment.canal_display ?? payment.canal ?? "—" },
             ...(payment.note ? [{ label: "Note", value: payment.note }] : []),
           ].map(({ label, value }) => (
-            <div key={label} className="flex justify-between">
-              <span className={`text-[12px] ${txtMut}`}>{label}</span>
-              <span style={U} className={`text-[12px] ${txtMain}`}>{value}</span>
+            <div key={label} className="flex justify-between gap-4">
+              <span className={`text-[12px] font-medium flex-shrink-0 ${txtMut}`}>{label}</span>
+              <span style={U} className={`text-[12px] text-right ${txtMain}`}>{value}</span>
             </div>
           ))}
         </div>
       </div>
 
-      <MFoot dark={dark}>
-        <CloseBtn onClick={onClose} dark={dark} />
-      </MFoot>
-    </Modal>
-  );
-}
-
-/* ── CreatePaiementDialog ───────────────────────────────────── */
-function CreatePaiementDialog({
-  achat,
-  onClose,
-  dark,
-}: {
-  achat: any;
-  onClose: () => void;
-  dark: boolean;
-}) {
-  const createPaiement = useCreatePaiement();
-  const restant = Number(achat.montant_restant ?? 0);
-  const [form, setForm] = useState({
-    montant: restant.toFixed(2),
-    mode_paiement: "virement",
-    note: "",
-    paiement_complet: false,
-  });
-  const [error, setError] = useState("");
-
-  const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut = dark ? "text-white/60" : "text-[#333]";
-  const rowBg = dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
-
-  async function handleSubmit() {
-    if (!form.mode_paiement) {
-      setError("Sélectionnez un mode de paiement.");
-      return;
-    }
-    if (!form.paiement_complet && Number(form.montant) <= 0) {
-      setError("Montant invalide.");
-      return;
-    }
-    if (!form.paiement_complet && Number(form.montant) > restant) {
-      setError(`Montant supérieur au restant (${fmtDT(restant)}).`);
-      return;
-    }
-
-    try {
-      await createPaiement.mutateAsync({
-        achat: achat.id,
-        montant: form.paiement_complet ? restant : Number(form.montant),
-        mode_paiement: form.mode_paiement,
-        note: form.note,
-      });
-      onClose();
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? err?.response?.data?.montant ?? err?.response?.data;
-      setError(typeof msg === "string" ? msg : JSON.stringify(msg) ?? "Erreur.");
-    }
-  }
-
-  return (
-    <Modal onClose={onClose} dark={dark}>
-      <MHead
-        title="Enregistrer un paiement"
-        sub={`${getCode(achat)} · Restant : ${fmtDT(restant)}`}
-        icon={
-          <div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center">
-            <CreditCard size={17} className="text-black" />
-          </div>
-        }
-        onClose={onClose}
-        dark={dark}
-      />
-
-      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-        <div className={`p-4 rounded-xl border space-y-2 ${rowBg}`}>
-          {[
-            { label: "Fournisseur", value: achat.fournisseur_nom, cls: txtMain },
-            { label: "Montant TTC", value: fmtDT(achat.montant_ttc), cls: `font-bold ${txtMain}` },
-            { label: "Déjà payé", value: fmtDT(Number(achat.montant_paye)), cls: "font-medium text-[#22c55e]" },
-            { label: "Restant", value: fmtDT(restant), cls: "font-black text-[#E24B4A]" },
-          ].map(({ label, value, cls }) => (
-            <div key={label} className="flex justify-between items-center">
-              <span className={`text-[12px] ${txtMut}`}>{label}</span>
-              <span style={U} className={`text-[12px] ${cls}`}>{value}</span>
-            </div>
-          ))}
-        </div>
-
-        <div
-          className={`flex items-center justify-between p-4 rounded-xl border ${
-            dark ? "bg-[#FFD600]/6 border-[#FFD600]/15" : "bg-yellow-50 border-yellow-100"
-          }`}
-        >
-          <div>
-            <p style={U} className={`text-[13px] ${txtMain}`}>Paiement complet</p>
-            <p className={`text-[11px] mt-0.5 ${txtMut}`}>{fmtDT(restant)}</p>
-          </div>
-          <button
-            onClick={() =>
-              setForm((p) => ({
-                ...p,
-                paiement_complet: !p.paiement_complet,
-                montant: restant.toFixed(2),
-              }))
-            }
-            className={`w-11 h-6 rounded-full transition-colors relative flex-shrink-0 ${
-              form.paiement_complet
-                ? "bg-[#FFD600]"
-                : dark
-                  ? "bg-white/20"
-                  : "bg-black/20"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                form.paiement_complet ? "translate-x-5" : "translate-x-0.5"
-              }`}
-            />
-          </button>
-        </div>
-
-        {!form.paiement_complet && (
-          <div>
-            <label
-              className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${
-                dark ? "text-white" : "text-[#111]"
-              }`}
-            >
-              Montant (DT) <span className="text-[#E24B4A]">*</span>
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min={0.01}
-              max={restant}
-              value={form.montant}
-              onChange={(e) => setForm((p) => ({ ...p, montant: e.target.value }))}
-              className={inpCls(dark)}
-            />
-          </div>
-        )}
-
-        <div>
-          <label
-            className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${
-              dark ? "text-white" : "text-[#111]"
-            }`}
-          >
-            Mode <span className="text-[#E24B4A]">*</span>
-          </label>
-          <div className="grid grid-cols-4 gap-2">
-            {MODE_PAIEMENT.map((m) => (
-              <button
-                key={m}
-                onClick={() => setForm((p) => ({ ...p, mode_paiement: m }))}
-                className={`py-2.5 rounded-xl text-[11px] font-bold border-2 capitalize transition-all ${
-                  form.mode_paiement === m
-                    ? "border-[#FFD600] bg-[#FFD600] text-black"
-                    : dark
-                      ? "border-white/[0.07] text-white/50 hover:border-white/20"
-                      : "border-black/[0.07] text-[#555] hover:border-black/20"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div>
-          <label
-            className={`block text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${
-              dark ? "text-white" : "text-[#111]"
-            }`}
-          >
-            Note
-          </label>
-          <input
-            value={form.note}
-            onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))}
-            placeholder="Note optionnelle..."
-            className={inpCls(dark)}
-          />
-        </div>
-
-        {error && (
-          <div className="px-4 py-3 bg-[#E24B4A]/10 border border-[#E24B4A]/20 rounded-xl">
-            <p className="text-[12px] text-[#E24B4A] font-medium">{error}</p>
-          </div>
-        )}
+      <div className={`flex-shrink-0 px-6 py-4 border-t ${divCls}`}>
+        <button onClick={onClose} className={`w-full py-3 rounded-xl border text-[13px] font-bold transition-colors ${
+          dark ? "border-white/[0.07] text-white hover:bg-white/[0.07]" : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"
+        }`}>Fermer</button>
       </div>
-
-      <MFoot dark={dark}>
-        <CancelBtn onClick={onClose} dark={dark} />
-        <button
-          onClick={handleSubmit}
-          disabled={createPaiement.isPending}
-          className="flex-1 py-3 rounded-xl bg-[#FFD600] text-black text-[13px] font-bold hover:bg-yellow-300 disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
-        >
-          {createPaiement.isPending ? (
-            <>
-              <span className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-              Enregistrement...
-            </>
-          ) : (
-            <>
-              <CreditCard size={15} /> Enregistrer
-            </>
-          )}
-        </button>
-      </MFoot>
     </Modal>
   );
 }
 
-/* ══════════════════════════════════════════════════════════════ */
-/*  PAGE                                                          */
-/* ══════════════════════════════════════════════════════════════ */
-export default function PaiementsPage() {
+/* ══════════════════════ PAGE PRINCIPALE ══════════════════════ */
+export default function PaiementsClientsPage() {
   const dark = useDarkMode();
   const { data: payments, isLoading } = usePayments({ type_paiement: "ENTRANT" });
 
-  const [search, setSearch] = useState("");
+  /* ── Filtres ── */
+  const [search,         setSearch]         = useState("");
+  const [modeFilter,     setModeFilter]     = useState("");
+  const [typeFilter,     setTypeFilter]     = useState("");
+  const [dateDebut,      setDateDebut]      = useState("");
+  const [dateFin,        setDateFin]        = useState("");
+  const [montantMin,     setMontantMin]     = useState("");
+  const [montantMax,     setMontantMax]     = useState("");
+  const [sortKey,        setSortKey]        = useState<SortKey>("date");
+  const [sortDir,        setSortDir]        = useState<SortDir>("desc");
+  const [showFilters,    setShowFilters]    = useState(false);
   const [viewingPayment, setViewingPayment] = useState<any>(null);
 
-  const getStatut = (p: any) => p.statut_paiement ?? p.statut;
+  /* ── Filtrage + tri ── */
+  const filtered = useMemo(() => {
+    // Déduplique par id
+    const seen = new Set<number>();
+    let list = (payments ?? []).filter((p: any) => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    });
 
-  const filtered = (payments ?? []).filter((p: any) => {
-    const code = getCode(p).toLowerCase();
-    return (
-      code.includes(search.toLowerCase()) ||
-      (p.client_nom ?? "").toLowerCase().includes(search.toLowerCase())
-    );
-  });
+    if (search) {
+      const s = search.toLowerCase();
+      list = list.filter((p: any) =>
+        (p.ref_paiement    ?? "").toLowerCase().includes(s) ||
+        (p.client_nom      ?? "").toLowerCase().includes(s) ||
+        (p.numero_reference ?? "").toLowerCase().includes(s)
+      );
+    }
+    if (modeFilter) list = list.filter((p: any) => p.mode_paiement  === modeFilter);
+    if (typeFilter) list = list.filter((p: any) => p.type_paiement  === typeFilter);
+    if (dateDebut)  list = list.filter((p: any) => p.date_paiement && new Date(p.date_paiement) >= new Date(dateDebut));
+    if (dateFin)    list = list.filter((p: any) => p.date_paiement && new Date(p.date_paiement) <= new Date(dateFin + "T23:59:59"));
+    if (montantMin) list = list.filter((p: any) => Number(p.montant) >= Number(montantMin));
+    if (montantMax) list = list.filter((p: any) => Number(p.montant) <= Number(montantMax));
 
-  const totalReceived = (payments ?? []).reduce((s: number, p: any) => s + Number(p.montant ?? 0), 0);
-  const paymentCount = payments?.length ?? 0;
-  const averagePayment = paymentCount > 0 ? totalReceived / paymentCount : 0;
-  const lastPaymentDate = (payments ?? [])
-    .map((p: any) => new Date(p.date_paiement))
-    .reduce((latest: Date, date: Date) => (date > latest ? date : latest), new Date(0));
+    list.sort((a: any, b: any) => {
+      const va = sortKey === "date" ? new Date(a.date_paiement).getTime() : Number(a.montant);
+      const vb = sortKey === "date" ? new Date(b.date_paiement).getTime() : Number(b.montant);
+      return sortDir === "asc" ? va - vb : vb - va;
+    });
+    return list;
+  }, [payments, search, modeFilter, typeFilter, dateDebut, dateFin, montantMin, montantMax, sortKey, sortDir]);
 
-  const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtSub = dark ? "text-white/70" : "text-[#333]";
-  const txtMut = dark ? "text-white/50" : "text-[#555]";
-  const cardBg = dark
-    ? "bg-[#1a1a1a] border border-white/[0.07]"
-    : "bg-white border border-black/[0.07] shadow-sm";
-  const divider = dark ? "border-white/[0.07]" : "border-black/[0.07]";
-  const rowHov = dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]";
-  const thBg = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
+  const activeFilters = [modeFilter, typeFilter, dateDebut, dateFin, montantMin, montantMax].filter(Boolean).length;
+
+  function resetFilters() {
+    setModeFilter(""); setTypeFilter(""); setDateDebut(""); setDateFin("");
+    setMontantMin(""); setMontantMax(""); setSearch("");
+  }
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("desc"); }
+  }
+
+  /* ── KPIs ── */
+  const all          = useMemo(() => {
+    const seen = new Set<number>();
+    return (payments ?? []).filter((p: any) => {
+      if (seen.has(p.id)) return false;
+      seen.add(p.id);
+      return true;
+    });
+  }, [payments]);
+
+  const totalMontant = all.reduce((s: number, p: any) => s + Number(p.montant ?? 0), 0);
+  const moyenne      = all.length > 0 ? totalMontant / all.length : 0;
+
+  /* ── Styles ── */
+  const txtMain   = dark ? "text-white"    : "text-[#111]";
+  const txtMut    = dark ? "text-white/60" : "text-[#111]/50";
+  const cardBg    = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
+  const divider   = dark ? "border-white/[0.07]" : "border-black/[0.07]";
+  const rowHov    = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
+  const thBg      = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
+  const filterInp = `px-3 py-2 text-[12px] rounded-xl border focus:outline-none transition-colors ${
+    dark
+      ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/30 focus:border-[#FFD600]/40 [&>option]:bg-[#111]"
+      : "bg-white border-black/[0.07] text-[#111] placeholder:text-[#111]/30 focus:border-[#FFD600]/60 [&>option]:bg-white"
+  }`;
 
   const kpis = [
-    {
-      label: "Total encaissé",
-      value: fmtDT(totalReceived),
-      sub: "montant reçu",
-      icon: CreditCard,
-      accent: true,
-    },
-    {
-      label: "Paiements",
-      value: String(paymentCount),
-      sub: "transactions reçues",
-      icon: CheckCircle,
-      accent: false,
-    },
-    {
-      label: "Moyenne",
-      value: fmtDT(averagePayment),
-      sub: "par paiement",
-      icon: Clock,
-      accent: false,
-    },
-    
+    { label: "Total encaissé", value: fmtDT(totalMontant), sub: "montant reçu",        icon: CreditCard,  accent: true  },
+    { label: "Paiements",      value: String(all.length),  sub: "transactions reçues",  icon: CheckCircle, accent: false },
+    { label: "Moyenne",        value: fmtDT(moyenne),      sub: "par paiement",         icon: TrendingUp,  accent: false },
   ];
+
+  const SortBtn = ({ col }: { col: SortKey }) => (
+    <button onClick={() => toggleSort(col)} className="ml-1 opacity-40 hover:opacity-100 transition-opacity">
+      <ArrowUpDown size={10} className={sortKey === col ? "opacity-100 text-[#FFD600]" : ""} />
+    </button>
+  );
+
+  const MODES = ["CARTE_BANCAIRE", "CHEQUE", "ESPECES", "VIREMENT"];
+  const TYPES = ["ENTRANT", "SORTANT"];
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }} className="space-y-5">
-      {viewingPayment &&
-        typeof window !== "undefined" &&
-        createPortal(
-          <PaymentDetailDialog payment={viewingPayment} onClose={() => setViewingPayment(null)} dark={dark} />,
-          document.body,
-        )}
 
-      {/* KPI Cards */}
-     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-  {kpis.map(
-    (
-      { label, value, sub, icon: Icon, accent},
-      i
-    ) => (
-      <motion.div
-        key={label}
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{
-          delay: i * 0.07,
-          duration: 0.4,
-        }}
-        className={`relative overflow-hidden rounded-3xl p-6 border transition-all duration-300 ${
-          accent
-            ? "bg-[#FFD600] border-[#FFD600]"
-            : dark
-            ? "bg-[#0F0F10] border-white/[0.06] hover:border-white/[0.12]"
-            : "bg-white border-black/[0.06] hover:border-black/[0.1]"
-        }`}
-      >
-        {/* Glow Effect */}
-        {!accent && (
-          <div
-            style={{
-              position: "absolute",
-              bottom: -20,
-              right: -10,
-              width: 100,
-              height: 80,
-              borderRadius: "50%",
-              background: dark
-                ? "radial-gradient(ellipse, rgba(255,247,46,0.07) 0%, rgba(222,174,41,0.03) 55%, transparent 75%)"
-                : "radial-gradient(ellipse, rgba(255,247,46,0.20) 0%, rgba(222,174,41,0.08) 55%, transparent 75%)",
-              filter: "blur(14px)",
-              pointerEvents: "none",
-            }}
-          />
-        )}
+      {viewingPayment && typeof window !== "undefined" && createPortal(
+        <PaymentDetailDialog payment={viewingPayment} onClose={() => setViewingPayment(null)} dark={dark} />,
+        document.body
+      )}
 
-        <div className="flex items-start justify-between">
-          <div className="space-y-3">
-            {/* Icon */}
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center ${
-                accent
-                  ? "bg-black/10"
-                  : "bg-[#FFD600]/10"
-              }`}
-            >
-              <Icon
-                size={20}
-                className={
-                  accent
-                    ? "text-black"
-                    : "text-[#FFD600]"
-                }
-              />
+      {/* ── Header ── */}
+      <div>
+        <div className="flex items-center gap-2">
+          <CreditCard size={18} className="text-[#FFD600]" />
+          <h1 style={U} className={`text-[22px] ${txtMain}`}>Paiements clients</h1>
+        </div>
+        <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Suivi des paiements reçus</p>
+      </div>
+
+      {/* ── KPIs ── */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {kpis.map(({ label, value, sub, icon: Icon, accent }, i) => (
+          <motion.div key={label}
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.07, duration: 0.4 }}
+            className={`rounded-2xl p-5 flex flex-col gap-3 relative overflow-hidden ${accent ? "bg-[#FFD600]" : cardBg}`}>
+            {!accent && (
+              <div style={{
+                position: "absolute", bottom: -20, right: -10, width: 100, height: 80, borderRadius: "50%",
+                background: dark
+                  ? "radial-gradient(ellipse, rgba(255,247,46,0.07) 0%, transparent 75%)"
+                  : "radial-gradient(ellipse, rgba(255,247,46,0.20) 0%, transparent 75%)",
+                filter: "blur(14px)", pointerEvents: "none",
+              }} />
+            )}
+            <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${accent ? "bg-black/10" : "bg-[#FFD600]/10"}`}>
+              <Icon size={18} className={accent ? "text-black" : "text-[#FFD600]"} />
             </div>
-
-            {/* Content */}
             <div>
-              <p
-                className={`text-[10px] uppercase tracking-[0.14em] font-semibold mb-2 ${
-                  accent
-                    ? "text-black/60"
-                    : txtMut
-                }`}
-              >
-                {label}
-              </p>
-
-              <p
-                style={U}
-                className={`text-[30px] leading-none font-bold ${
-                  accent
-                    ? "text-black"
-                    : txtMain
-                }`}
-              >
-                {value}
-              </p>
-
-              <p
-                className={`text-xs mt-2 ${
-                  accent
-                    ? "text-black/55"
-                    : txtMut
-                }`}
-              >
-                {sub}
-              </p>
+              <p className={`text-[10px] uppercase tracking-[0.12em] font-semibold mb-1 ${accent ? "text-black/60" : txtMut}`}>{label}</p>
+              <p style={U} className={`text-[28px] leading-none ${accent ? "text-black" : txtMain}`}>{value}</p>
+              <p className={`text-[11px] mt-1 font-medium ${accent ? "text-black/50" : txtMut}`}>{sub}</p>
             </div>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* ── Table card ── */}
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, duration: 0.4 }}
+        className={`${cardBg} rounded-2xl overflow-hidden`}>
+        <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
+
+        {/* Toolbar */}
+        <div className={`flex items-center gap-3 px-5 py-4 border-b flex-wrap ${divider}`}>
+          <p style={U} className={`text-[15px] ${txtMain}`}>
+            Paiements <span className="text-[#FFD600]">({filtered.length})</span>
+          </p>
+
+          <div className="relative">
+            <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
+            <input type="text" placeholder="Réf., client, N° référence…" value={search}
+              onChange={e => setSearch(e.target.value)}
+              className={`${filterInp} pl-9 pr-8 w-56`} />
+            {search && (
+              <button onClick={() => setSearch("")} className={`absolute right-3 top-1/2 -translate-y-1/2 ${txtMut} hover:text-[#E24B4A]`}>
+                <X size={11} />
+              </button>
+            )}
           </div>
+
+          <button onClick={() => setShowFilters(v => !v)}
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-[12px] font-bold transition-colors ${
+              showFilters
+                ? "bg-[#FFD600] border-[#FFD600] text-black"
+                : dark ? "border-white/[0.07] text-white hover:bg-white/[0.05]" : "border-black/[0.07] text-[#111] hover:bg-black/[0.03]"
+            }`}>
+            <SlidersHorizontal size={13} />
+            Filtres
+            {activeFilters > 0 && (
+              <span className={`w-4 h-4 rounded-full text-[10px] font-black flex items-center justify-center ${
+                showFilters ? "bg-black text-[#FFD600]" : "bg-[#FFD600] text-black"
+              }`}>{activeFilters}</span>
+            )}
+          </button>
+
+          {activeFilters > 0 && (
+            <button onClick={resetFilters}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E24B4A]/30 text-[#E24B4A] text-[12px] font-bold hover:bg-[#E24B4A]/10 transition-colors">
+              <X size={12} />Réinitialiser
+            </button>
+          )}
         </div>
 
-        {!accent && (
-          <div className="absolute -right-6 -bottom-6 w-24 h-24 rounded-full bg-[#FFD600]/5" />
+        {/* Filtres avancés panel */}
+        <AnimatePresence>
+          {showFilters && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}
+              className="overflow-hidden">
+              <div className={`px-5 py-4 border-b grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 ${divider} ${
+                dark ? "bg-white/[0.02]" : "bg-[#fafafa]"
+              }`}>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Mode</label>
+                  <select value={modeFilter} onChange={e => setModeFilter(e.target.value)} className={`${filterInp} appearance-none`}>
+                    <option value="">Tous</option>
+                    {MODES.map(m => <option key={m} value={m}>{m.replace(/_/g, " ")}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Type</label>
+                  <select value={typeFilter} onChange={e => setTypeFilter(e.target.value)} className={`${filterInp} appearance-none`}>
+                    <option value="">Tous</option>
+                    {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Date début</label>
+                  <input type="date" value={dateDebut} onChange={e => setDateDebut(e.target.value)}
+                    className={`${filterInp} [color-scheme:${dark ? "dark" : "light"}]`} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Date fin</label>
+                  <input type="date" value={dateFin} onChange={e => setDateFin(e.target.value)}
+                    className={`${filterInp} [color-scheme:${dark ? "dark" : "light"}]`} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Montant min</label>
+                  <input type="number" min={0} placeholder="0" value={montantMin}
+                    onChange={e => setMontantMin(e.target.value)} className={filterInp} />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Montant max</label>
+                  <input type="number" min={0} placeholder="∞" value={montantMax}
+                    onChange={e => setMontantMax(e.target.value)} className={filterInp} />
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Loading */}
+        {isLoading && (
+          <div className="flex items-center justify-center py-16">
+            <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
+          </div>
+        )}
+
+        {/* Empty */}
+        {!isLoading && filtered.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-16 gap-3">
+            <div className={`w-14 h-14 rounded-2xl flex items-center justify-center ${dark ? "bg-white/[0.05]" : "bg-[#FFD600]/10"}`}>
+              <CreditCard size={22} className="text-[#FFD600]" />
+            </div>
+            <p className={`text-[13px] font-medium ${txtMut}`}>Aucun paiement trouvé</p>
+            {activeFilters > 0 && (
+              <button onClick={resetFilters} className="text-[12px] text-[#FFD600] font-bold hover:underline">
+                Réinitialiser les filtres
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Table */}
+        {!isLoading && filtered.length > 0 && (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[860px]">
+                <thead>
+                  <tr className={`${thBg} border-b ${divider}`}>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Référence</th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Client</th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>
+                      <span className="flex items-center">Montant <SortBtn col="montant" /></span>
+                    </th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>
+                      <span className="flex items-center">Date <SortBtn col="date" /></span>
+                    </th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Mode</th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Type</th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Vente</th>
+                    <th className={`text-left px-5 py-3 text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((p: any, i: number) => {
+                    const modeCls = MODE_COLORS[p.mode_paiement] ?? (
+                      dark ? "bg-white/10 text-white border-white/10" : "bg-black/[0.05] text-[#111] border-black/[0.07]"
+                    );
+                    const typeCls = TYPE_COLORS[p.type_paiement] ?? (
+                      dark ? "bg-white/10 text-white border-white/10" : "bg-black/[0.05] text-[#111] border-black/[0.07]"
+                    );
+                    return (
+                   <motion.tr key={`${p.id}-${i}`}
+  initial={{ opacity: 0, x: -8 }}
+  animate={{ opacity: 1, x: 0 }}
+  transition={{ delay: i * 0.025 }}
+  className={`border-b ${divider} transition-colors ${rowHov}`}>
+
+                        <td className="px-5 py-3.5">
+                          <span style={U} className={`text-[12px] font-mono ${txtMain}`}>{p.ref_paiement}</span>
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          {p.client ? (
+                            <Link href={`/dashboard/clients/${p.client}`} style={U}
+                              className="text-[12px] text-[#FFD600] underline underline-offset-2 hover:text-yellow-300 transition-colors">
+                              {p.client_nom ?? `Client ${p.client}`}
+                            </Link>
+                          ) : (
+                            <span style={U} className={`text-[12px] ${txtMain}`}>{p.client_nom ?? "—"}</span>
+                          )}
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          <p style={U} className="text-[13px] text-[#22c55e]">{fmtDT(p.montant)}</p>
+                        </td>
+
+                        <td className={`px-5 py-3.5 text-[12px] font-medium ${txtMut}`}>
+                          {p.date_paiement ? new Date(p.date_paiement).toLocaleDateString("fr-FR") : "—"}
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${modeCls}`}>
+                            {p.mode_paiement_display ?? p.mode_paiement ?? "—"}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold border ${typeCls}`}>
+                            {p.type_paiement_display ?? p.type_paiement ?? "—"}
+                          </span>
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          {p.vente_associee ? (
+                            <Link href={`/dashboard/ventes/${p.vente_associee}`} style={U}
+                              className="text-[12px] font-mono text-[#FFD600] underline underline-offset-2 hover:text-yellow-300 transition-colors">
+                              Vente {p.vente_associee}
+                            </Link>
+                          ) : (
+                            <span className={`text-[12px] ${txtMut}`}>—</span>
+                          )}
+                        </td>
+
+                        <td className="px-5 py-3.5">
+                          <button onClick={() => setViewingPayment(p)}
+                            className={`w-7 h-7 rounded-xl border flex items-center justify-center transition-colors ${
+                              dark ? "border-white/[0.07] hover:bg-white/[0.07] text-white" : "border-black/[0.07] hover:bg-black/[0.04] text-[#111]"
+                            }`}>
+                            <Eye size={12} />
+                          </button>
+                        </td>
+                      </motion.tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-[#FFD600]/30 to-transparent" />
+          </>
         )}
       </motion.div>
-    )
-  )}
-</div>
-
-      {/* Table */}
-     <motion.div
-  initial={{ opacity: 0, y: 16 }}
-  animate={{ opacity: 1, y: 0 }}
-  transition={{ delay: 0.32, duration: 0.4 }}
-  className={`${cardBg} rounded-2xl overflow-hidden`}
->
-  {/* Top Gradient */}
-  <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
-
-  {/* Header */}
-  <div
-    className={`flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 px-5 py-4 border-b ${divider}`}
-  >
-    {/* Left */}
-    <div className="flex items-center gap-3">
-      <div className="w-10 h-10 rounded-2xl bg-[#FFD600]/10 flex items-center justify-center">
-        <CreditCard
-          size={18}
-          className="text-[#FFD600]"
-        />
-      </div>
-
-      <div>
-        <p
-          style={U}
-          className={`text-[13px] font-semibold ${txtMain}`}
-        >
-          Paiements reçus
-        </p>
-
-        <p
-          className={`text-[11px] mt-0.5 ${txtMut}`}
-        >
-          {filtered.length} paiements affichés
-        </p>
-      </div>
-    </div>
-
-    {/* Search */}
-    <div className="flex items-center gap-3">
-      <div className="relative w-64">
-        <Search
-          size={13}
-          className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`}
-        />
-
-        <input
-          type="text"
-          placeholder="Rechercher..."
-          value={search}
-          onChange={(e) =>
-            setSearch(e.target.value)
-          }
-          className={`w-full pl-9 pr-4 py-2.5 text-[12px] rounded-xl border focus:outline-none transition-colors ${
-            dark
-              ? "bg-[#111] border-white/[0.07] text-white placeholder:text-white/40 focus:border-[#FFD600]/40"
-              : "bg-white border-black/[0.07] text-[#111] placeholder:text-[#111]/40 focus:border-[#FFD600]/60"
-          }`}
-        />
-      </div>
-    </div>
-  </div>
-
-  {/* Loading */}
-  {isLoading && (
-    <div className="flex items-center justify-center py-16">
-      <div className="w-8 h-8 border-2 border-[#FFD600] border-t-transparent rounded-full animate-spin" />
-    </div>
-  )}
-
-  {/* Empty */}
-  {!isLoading &&
-    filtered.length === 0 && (
-      <div className="flex flex-col items-center justify-center py-16 gap-3">
-        <div
-          className={`w-14 h-14 rounded-2xl flex items-center justify-center ${
-            dark
-              ? "bg-white/[0.05]"
-              : "bg-[#FFD600]/10"
-          }`}
-        >
-          <CreditCard
-            size={22}
-            className="text-[#FFD600]"
-          />
-        </div>
-
-        <p
-          className={`text-[13px] font-medium ${txtMut}`}
-        >
-          Aucun paiement trouvé
-        </p>
-      </div>
-    )}
-
-  {/* Table */}
-  {!isLoading &&
-    filtered.length > 0 && (
-      <>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px]">
-            {/* Header */}
-            <thead>
-              <tr
-                className={`${thBg} border-b ${divider}`}
-              >
-                {[
-                  "Référence",
-                  "Client",
-                  "Montant",
-                  "Date",
-                  "Mode",
-                  "Type",
-                  "Vente",
-                  "Actions",
-                ].map((h) => (
-                  <th
-                    key={h}
-                    className={`text-left px-5 py-4 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${txtMut}`}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-
-            {/* Body */}
-            <tbody>
-              {filtered.map(
-                (
-                  p: any,
-                  i: number
-                ) => {
-                  return (
-                    <motion.tr
-                      key={p.id}
-                      initial={{
-                        opacity: 0,
-                        x: -8,
-                      }}
-                      animate={{
-                        opacity: 1,
-                        x: 0,
-                      }}
-                      transition={{
-                        delay:
-                          i * 0.03,
-                      }}
-                      className={`border-b ${divider} transition-colors ${rowHov}`}
-                    >
-                      {/* REF */}
-                      <td className="px-5 py-4">
-                        <p
-                          style={U}
-                          className={`text-[12px] font-mono ${txtMain}`}
-                        >
-                          {getCode(
-                            p
-                          )}
-                        </p>
-                      </td>
-
-                      {/* CLIENT */}
-                      <td className="px-5 py-4">
-                        <p
-                          style={U}
-                          className={`text-[12px] font-semibold ${txtMain}`}
-                        >
-                          {p.client_nom ??
-                            `Client ${p.client}`}
-                        </p>
-                      </td>
-
-                      {/* AMOUNT */}
-                      <td className="px-5 py-4">
-                        <p
-                          style={U}
-                          className="text-[12px] font-bold text-[#22c55e]"
-                        >
-                          {fmtDT(
-                            p.montant
-                          )}
-                        </p>
-                      </td>
-
-                      {/* DATE */}
-                      <td
-                        className={`px-5 py-4 text-[12px] font-medium ${txtMut}`}
-                      >
-                        {new Date(
-                          p.date_paiement
-                        ).toLocaleDateString(
-                          "fr-FR"
-                        )}
-                      </td>
-
-                      {/* MODE */}
-                      <td
-                        className={`px-5 py-4 text-[12px] font-medium ${txtMut}`}
-                      >
-                        {
-                          p.mode_paiement_display
-                        }
-                      </td>
-
-                      {/* TYPE */}
-                      <td
-                        className={`px-5 py-4 text-[12px] font-medium ${txtMut}`}
-                      >
-                        {p.type_paiement_display ??
-                          "—"}
-                      </td>
-
-                      {/* SALE */}
-                      <td
-                        className={`px-5 py-4 text-[12px] font-medium ${txtMut}`}
-                      >
-                        {p.vente_associee
-                          ? `Vente ${p.vente_associee}`
-                          : "—"}
-                      </td>
-
-                      {/* ACTIONS */}
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() =>
-                              setViewingPayment(
-                                p
-                              )
-                            }
-                            className={`w-8 h-8 rounded-xl border flex items-center justify-center transition-colors ${
-                              dark
-                                ? "border-white/[0.07] hover:bg-white/[0.07]"
-                                : "border-black/[0.07] hover:bg-black/[0.04]"
-                            }`}
-                          >
-                            <Eye
-                              size={13}
-                              className={
-                                txtMut
-                              }
-                            />
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  );
-                }
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* Bottom Glow */}
-        <div className="h-px w-full bg-gradient-to-r from-transparent via-[#FFD600]/30 to-transparent" />
-      </>
-    )}
-</motion.div>
     </motion.div>
   );
 }

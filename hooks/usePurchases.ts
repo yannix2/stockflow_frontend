@@ -33,7 +33,10 @@ export function useCreateSupplier() {
       const res = await api.post("/api/purchases/suppliers/", data);
       return res.data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["suppliers"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["suppliers"] });
+      queryClient.invalidateQueries({ queryKey: ["users-fournisseur-dispo"] });
+    },
   });
 }
 
@@ -48,6 +51,17 @@ export function useUpdateSupplier(id: number) {
       queryClient.invalidateQueries({ queryKey: ["suppliers"] });
       queryClient.invalidateQueries({ queryKey: ["supplier", id] });
     },
+  });
+}
+
+export function useUsersFournisseurDispo() {
+  return useQuery({
+    queryKey: ["users-fournisseur-dispo"],
+    queryFn: async () => {
+      const res = await api.get("/api/purchases/suppliers/users-disponibles/");
+      return res.data;
+    },
+    staleTime: 1000 * 30,
   });
 }
 
@@ -139,14 +153,16 @@ export function usePurchases(filters?: { depot?: number; fournisseur?: number })
   });
 }
 
-export function useReportCommandes(filters?: { status?: string; canal?: string; client?: number; mode_paiement?: string }) {
+export function useReportCommandes(filters?: {
+  status?: string; canal?: string; client?: number; mode_paiement?: string;
+}) {
   return useQuery({
     queryKey: ["report-commandes", filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters?.status)        params.append("status", String(filters.status));
-      if (filters?.canal)         params.append("canal", String(filters.canal));
-      if (filters?.client)        params.append("client", String(filters.client));
+      if (filters?.status)        params.append("status",        String(filters.status));
+      if (filters?.canal)         params.append("canal",         String(filters.canal));
+      if (filters?.client)        params.append("client",        String(filters.client));
       if (filters?.mode_paiement) params.append("mode_paiement", String(filters.mode_paiement));
       const res = await api.get(`/api/reports/commandes/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
@@ -169,7 +185,6 @@ export function useTransitionReportCommande() {
   });
 }
 
-/* ── Fix : filtre côté front car backend ignore ?commande= ───── */
 export function usePurchasesByCommande(commandeId: number) {
   return useQuery({
     queryKey: ["purchases-by-commande", commandeId],
@@ -188,17 +203,14 @@ export function usePaiements(filters?: { achat?: number; type_paiement?: string 
     queryKey: ["paiements", filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters?.achat) params.append("achat", String(filters.achat));
+      if (filters?.achat)         params.append("achat",         String(filters.achat));
       if (filters?.type_paiement) params.append("type_paiement", String(filters.type_paiement));
-
       const res = await api.get(`/api/purchases/paiements/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
   });
 }
 
-
-/* ── Fix : passe par achats filtrés, puis filtre paiements ───── */
 export function usePaiementsByCommande(commandeId: number, options?: { enabled?: boolean }) {
   const { data: achats } = usePurchasesByCommande(commandeId);
   const achatIds: number[] = (achats ?? []).map((a: any) => a.id);
@@ -315,5 +327,18 @@ export function useChangerStatutFournisseur() {
       queryClient.invalidateQueries({ queryKey: ["portail-fournisseur"] });
       queryClient.invalidateQueries({ queryKey: ["portail-commande"] });
     },
+  });
+}
+export function useProducts(search?: string) {
+  return useQuery({
+    queryKey: ["products", search],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (search) params.append("search", search);
+      params.append("is_active", "true");
+      const res = await api.get(`/api/products/products/?${params.toString()}`);
+      return Array.isArray(res.data) ? res.data : res.data.results ?? [];
+    },
+    staleTime: 1000 * 60 * 5,
   });
 }

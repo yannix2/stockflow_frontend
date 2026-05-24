@@ -64,6 +64,7 @@ const ROLE_COLORS: Record<string, string> = {
   RESPONSABLE_DEPOT:  "bg-[#FFD600]/12 text-[#c49a00] border border-[#FFD600]/20",
   GESTIONNAIRE_STOCK: "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20",
   STOCK_MANAGER:      "bg-[#60a5fa]/12 text-[#60a5fa] border border-[#60a5fa]/20",
+  MAGASINIER:         "bg-[#a78bfa]/12 text-[#a78bfa] border border-[#a78bfa]/20",
   OUVRIER:            "bg-white/10 text-white/50 border border-white/10",
 };
 
@@ -112,7 +113,7 @@ function MHead({ title, sub, icon, onClose, dark }: {
         {icon}
         <div>
           <p style={U} className={`text-[15px] ${dark ? "text-white" : "text-[#111]"}`}>{title}</p>
-          {sub && <p className={`text-[11px] mt-0.5 font-medium ${dark ? "text-white" : "text-[#111]"}`}>{sub}</p>}
+          {sub && <p className={`text-[11px] mt-0.5 font-medium ${dark ? "text-white/50" : "text-[#111]/40"}`}>{sub}</p>}
         </div>
       </div>
       <button onClick={onClose} className={`w-8 h-8 rounded-xl flex items-center justify-center border transition-colors ${
@@ -138,7 +139,9 @@ function CancelBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
   );
 }
 
-/* ── AddShiftDialog ── */
+/* ══════════════════════════════════════════════════════════════
+   ADD SHIFT DIALOG
+══════════════════════════════════════════════════════════════ */
 function AddShiftDialog({ warehouseId, onClose, dark, onSuccess }: {
   warehouseId: number; onClose: () => void; dark: boolean; onSuccess: () => Promise<any>;
 }) {
@@ -254,7 +257,9 @@ function AddShiftDialog({ warehouseId, onClose, dark, onSuccess }: {
   );
 }
 
-/* ── EditMemberDialog ── */
+/* ══════════════════════════════════════════════════════════════
+   EDIT MEMBER DIALOG
+══════════════════════════════════════════════════════════════ */
 function EditMemberDialog({ member, warehouseId, warehouseShifts, onClose, dark }: {
   member: any; warehouseId: number; warehouseShifts: any[]; onClose: () => void; dark: boolean;
 }) {
@@ -288,7 +293,7 @@ function EditMemberDialog({ member, warehouseId, warehouseShifts, onClose, dark 
     <Modal onClose={onClose} dark={dark}>
       <MHead
         title="Modifier le membre"
-        sub={member.user_detail?.full_name ?? member.user_detail?.username}
+        sub={member.user_detail?.nom_complet ?? member.user_detail?.full_name ?? member.user_detail?.username}
         icon={<div className="w-10 h-10 bg-[#FFD600]/12 rounded-xl flex items-center justify-center"><Settings size={17} className="text-[#c49a00]" /></div>}
         onClose={onClose} dark={dark}
       />
@@ -318,7 +323,7 @@ function EditMemberDialog({ member, warehouseId, warehouseShifts, onClose, dark 
         <div className={`flex items-center justify-between p-3.5 rounded-xl border ${dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
           <div>
             <p style={U} className={`text-[13px] ${dark ? "text-white" : "text-[#111]"}`}>Membre actif</p>
-            <p className={`text-[11px] font-medium ${dark ? "text-white" : "text-[#111]"}`}>Désactiver pour suspendre sans supprimer</p>
+            <p className={`text-[11px] font-medium ${dark ? "text-white/50" : "text-[#111]/40"}`}>Désactiver pour suspendre sans supprimer</p>
           </div>
           <button onClick={() => setForm(p => ({ ...p, is_active: !p.is_active }))}
             className={`w-11 h-6 rounded-full transition-colors relative ${form.is_active ? "bg-[#FFD600]" : dark ? "bg-white/20" : "bg-black/20"}`}>
@@ -340,7 +345,9 @@ function EditMemberDialog({ member, warehouseId, warehouseShifts, onClose, dark 
   );
 }
 
-/* ── AddMemberDialog ── */
+/* ══════════════════════════════════════════════════════════════
+   ADD MEMBER DIALOG
+══════════════════════════════════════════════════════════════ */
 function AddMemberDialog({ warehouseId, onClose, dark }: {
   warehouseId: number; onClose: () => void; dark: boolean;
 }) {
@@ -355,7 +362,7 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
   const [search, setSearch] = useState("");
   const [error, setError]   = useState("");
 
-  const warehouseType = rolesData?.type ?? "depot";
+  const warehouseType  = rolesData?.type ?? "depot";
   const ROLES_PAR_TYPE: Record<string, string[]> = {
     depot:   ["RESPONSABLE_DEPOT", "STOCK_MANAGER", "GESTIONNAIRE_STOCK"],
     magasin: ["GERANT", "MAGASINIER"],
@@ -372,13 +379,19 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
     const q = search.toLowerCase();
     if (!q) return true;
     return (
-      (u.full_name ?? "").toLowerCase().includes(q) ||
-      (u.username  ?? "").toLowerCase().includes(q) ||
-      (u.email     ?? "").toLowerCase().includes(q)
+      (u.nom_complet ?? "").toLowerCase().includes(q) ||
+      (u.full_name   ?? "").toLowerCase().includes(q) ||
+      (u.username    ?? "").toLowerCase().includes(q) ||
+      (u.email       ?? "").toLowerCase().includes(q) ||
+      (u.prenom      ?? "").toLowerCase().includes(q) ||
+      (u.nom         ?? "").toLowerCase().includes(q)
     );
   });
 
   const selectedUser = (users ?? []).find((u: any) => u.id === Number(form.user));
+
+  function getUserLabel(u: any)    { return u.nom_complet ?? u.full_name ?? u.username ?? ""; }
+  function getUserInitials(u: any) { return getUserLabel(u).slice(0, 2).toUpperCase() || "??"; }
 
   async function handleSubmit() {
     if (!form.user)             { setError("Sélectionnez un utilisateur."); return; }
@@ -398,6 +411,8 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
     }
   }
 
+  const txtMut = dark ? "text-white/50" : "text-[#111]/50";
+
   return (
     <Modal onClose={onClose} dark={dark}>
       <MHead
@@ -407,20 +422,23 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
         onClose={onClose} dark={dark}
       />
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+
+        {/* Recherche */}
         <div>
           <Lbl dark={dark}>Rechercher un utilisateur</Lbl>
           <div className="relative">
-            <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+            <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Nom, username ou email..."
               className={`${inp(dark)} pl-10`} />
           </div>
         </div>
 
+        {/* Liste users */}
         <div>
           <Lbl dark={dark}>
             Utilisateur <R />{" "}
-            <span className={`normal-case font-normal text-[10px] ${dark ? "text-white" : "text-[#111]"}`}>
+            <span className={`normal-case font-normal text-[10px] ${txtMut}`}>
               ({filteredUsers.length} disponible{filteredUsers.length !== 1 ? "s" : ""})
             </span>
           </Lbl>
@@ -435,7 +453,7 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
                   {search ? "Aucun résultat pour cette recherche" : "Aucun utilisateur disponible"}
                 </p>
                 {!search && (
-                  <p className={`text-[11px] mt-1 font-medium ${dark ? "text-white" : "text-[#111]"}`}>
+                  <p className={`text-[11px] mt-1 font-medium ${txtMut}`}>
                     Tous les utilisateurs de ce rôle sont déjà assignés
                   </p>
                 )}
@@ -444,21 +462,24 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
               <div className="max-h-48 overflow-y-auto">
                 {filteredUsers.map((u: any) => {
                   const sel      = form.user === String(u.id);
-                  const initials = (u.initials ?? u.full_name ?? u.username ?? "??").slice(0, 2).toUpperCase();
-                  const label    = u.full_name ?? u.username ?? "";
+                  const initials = getUserInitials(u);
+                  const label    = getUserLabel(u);
                   const sublabel = [(u.role_display ?? u.role), u.email].filter(Boolean).join(" · ");
                   return (
                     <div key={u.id}
                       onClick={() => setForm(p => ({ ...p, user: String(u.id) }))}
                       className={`flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors border-b last:border-0 ${
                         dark ? "border-white/[0.05]" : "border-black/[0.04]"
-                      } ${sel ? dark ? "bg-[#FFD600]/10" : "bg-yellow-50" : dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]"}`}>
+                      } ${sel
+                          ? dark ? "bg-[#FFD600]/10" : "bg-yellow-50"
+                          : dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]"
+                      }`}>
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-black flex-shrink-0 ${
                         sel ? "bg-[#FFD600] text-black" : dark ? "bg-white/10 text-white" : "bg-black/[0.06] text-[#111]"
                       }`}>{initials}</div>
                       <div className="flex-1 min-w-0">
                         <p style={U} className={`text-[13px] truncate ${dark ? "text-white" : "text-[#111]"}`}>{label}</p>
-                        <p className={`text-[11px] truncate font-medium ${dark ? "text-white" : "text-[#111]"}`}>{sublabel}</p>
+                        <p className={`text-[11px] truncate font-medium ${txtMut}`}>{sublabel}</p>
                       </div>
                       {sel && (
                         <div className="w-5 h-5 rounded-full bg-[#FFD600] flex items-center justify-center flex-shrink-0">
@@ -473,24 +494,30 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
           </div>
         </div>
 
+        {/* User sélectionné */}
         {selectedUser && (
           <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${
             dark ? "bg-[#FFD600]/8 border-[#FFD600]/20" : "bg-yellow-50 border-yellow-100"
           }`}>
             <div className="w-8 h-8 rounded-full bg-[#FFD600] flex items-center justify-center text-black text-[11px] font-black flex-shrink-0">
-              {(selectedUser.initials ?? selectedUser.username ?? "??").slice(0, 2).toUpperCase()}
+              {getUserInitials(selectedUser)}
             </div>
-            <div className="flex-1">
-              <p style={U} className={`text-[13px] ${dark ? "text-white" : "text-[#111]"}`}>{selectedUser.full_name ?? selectedUser.username}</p>
-              <p className={`text-[11px] font-medium ${dark ? "text-white" : "text-[#111]"}`}>{selectedUser.role_display ?? selectedUser.role}</p>
+            <div className="flex-1 min-w-0">
+              <p style={U} className={`text-[13px] truncate ${dark ? "text-white" : "text-[#111]"}`}>
+                {getUserLabel(selectedUser)}
+              </p>
+              <p className={`text-[11px] font-medium ${txtMut}`}>{selectedUser.role_display ?? selectedUser.role}</p>
             </div>
             <button onClick={() => setForm(p => ({ ...p, user: "" }))}
-              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors ${dark ? "bg-white/10 hover:bg-white/20" : "bg-black/[0.06] hover:bg-black/[0.1]"}`}>
+              className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors flex-shrink-0 ${
+                dark ? "bg-white/10 hover:bg-white/20" : "bg-black/[0.06] hover:bg-black/[0.1]"
+              }`}>
               <X size={10} className={dark ? "text-white" : "text-[#111]"} />
             </button>
           </div>
         )}
 
+        {/* Shift */}
         <div>
           <Lbl dark={dark}>Shift <R /></Lbl>
           {!warehouseShifts || warehouseShifts.length === 0 ? (
@@ -501,7 +528,7 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
             </div>
           ) : (
             <div className="relative">
-              <Clock size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+              <Clock size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
               <select value={form.shift} onChange={e => setForm(p => ({ ...p, shift: e.target.value }))}
                 className={`${inp(dark)} pl-10 appearance-none pr-8`}>
                 <option value="">Sélectionner un shift...</option>
@@ -511,15 +538,16 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+              <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
             </div>
           )}
         </div>
 
+        {/* Date */}
         <div>
           <Lbl dark={dark}>Date de prise de poste <R /></Lbl>
           <div className={`relative rounded-xl border ${dark ? "bg-[#111] border-white/[0.07] focus-within:border-[#FFD600]/40" : "bg-white border-black/[0.07] focus-within:border-[#FFD600]/60"}`}>
-            <Clock size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+            <Clock size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
             <input type="date" value={form.date_prise_poste}
               onChange={e => setForm(p => ({ ...p, date_prise_poste: e.target.value }))}
               className={`w-full pl-10 pr-4 py-3 text-[13px] bg-transparent focus:outline-none ${dark ? "text-white [color-scheme:dark]" : "text-[#111] [color-scheme:light]"}`} />
@@ -545,7 +573,9 @@ function AddMemberDialog({ warehouseId, onClose, dark }: {
   );
 }
 
-/* ── EditDialog ── */
+/* ══════════════════════════════════════════════════════════════
+   EDIT DIALOG
+══════════════════════════════════════════════════════════════ */
 function EditDialog({ warehouseId, defaultValues, onClose, dark }: {
   warehouseId: number; defaultValues: any; onClose: () => void; dark: boolean;
 }) {
@@ -629,7 +659,9 @@ function EditDialog({ warehouseId, defaultValues, onClose, dark }: {
   );
 }
 
-/* ── DeleteConfirmDialog ── */
+/* ══════════════════════════════════════════════════════════════
+   DELETE CONFIRM DIALOG
+══════════════════════════════════════════════════════════════ */
 function DeleteConfirmDialog({ onConfirm, onClose, loading, dark }: {
   onConfirm: () => void; onClose: () => void; loading: boolean; dark: boolean;
 }) {
@@ -643,7 +675,7 @@ function DeleteConfirmDialog({ onConfirm, onClose, loading, dark }: {
             <Trash2 size={22} className="text-[#E24B4A]" />
           </div>
           <p style={U} className={`text-[17px] text-center mb-1 ${dark ? "text-white" : "text-[#111]"}`}>Supprimer l'entrepôt ?</p>
-          <p className={`text-[13px] text-center mb-6 font-medium ${dark ? "text-white" : "text-[#111]"}`}>Cette action est irréversible.</p>
+          <p className={`text-[13px] text-center mb-6 font-medium ${dark ? "text-white/50" : "text-[#111]/50"}`}>Cette action est irréversible.</p>
           <div className="flex gap-3">
             <button onClick={onClose} className={`flex-1 py-2.5 rounded-xl border text-[13px] font-bold ${dark ? "border-white/[0.07] text-white hover:bg-white/[0.07]" : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"}`}>Annuler</button>
             <button onClick={onConfirm} disabled={loading}
@@ -657,7 +689,9 @@ function DeleteConfirmDialog({ onConfirm, onClose, loading, dark }: {
   );
 }
 
-/* ══════════════════════════════════════════════════════════════ */
+/* ══════════════════════════════════════════════════════════════
+   PAGE PRINCIPALE
+══════════════════════════════════════════════════════════════ */
 export default function WarehouseDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = use(params);
   const warehouseId   = Number(resolvedParams.id);
@@ -685,8 +719,8 @@ export default function WarehouseDetailPage({ params }: { params: Promise<{ id: 
   const isResponsable = currentUser?.role === "RESPONSABLE_DEPOT" || currentUser?.role === "GERANT";
   const canEdit       = !isResponsable;
 
-  const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut  = dark ? "text-white" : "text-[#111]";
+  const txtMain = dark ? "text-white"    : "text-[#111]";
+  const txtMut  = dark ? "text-white/50" : "text-[#111]/50";
   const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
   const divider = dark ? "border-white/[0.07]" : "border-black/[0.07]";
   const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
@@ -824,7 +858,7 @@ export default function WarehouseDetailPage({ params }: { params: Promise<{ id: 
         </div>
       </div>
 
-      {/* Navigation */}
+      {/* Navigation tabs */}
       <div className={`${cardBg} rounded-2xl overflow-hidden`}>
         <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
         <div className={`flex items-center border-b ${divider} overflow-x-auto`}>
@@ -1035,10 +1069,12 @@ export default function WarehouseDetailPage({ params }: { params: Promise<{ id: 
                       <motion.div key={m.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}
                         className={`flex items-center gap-3 px-5 py-4 transition-colors ${rowHov}`}>
                         <div className="w-9 h-9 rounded-full bg-[#FFD600] flex items-center justify-center text-black text-[11px] font-black flex-shrink-0">
-                          {(m.user_detail?.username ?? "?").slice(0, 2).toUpperCase()}
+                          {(m.user_detail?.nom_complet ?? m.user_detail?.full_name ?? m.user_detail?.username ?? "?").slice(0, 2).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p style={U} className={`text-[13px] truncate ${txtMain}`}>{m.user_detail?.full_name ?? m.user_detail?.username ?? "—"}</p>
+                          <p style={U} className={`text-[13px] truncate ${txtMain}`}>
+                            {m.user_detail?.nom_complet ?? m.user_detail?.full_name ?? m.user_detail?.username ?? "—"}
+                          </p>
                           <p className={`text-[11px] font-medium ${txtMut}`}>{m.user_detail?.email ?? "—"}</p>
                         </div>
                         <div className="flex items-center gap-2 flex-shrink-0">

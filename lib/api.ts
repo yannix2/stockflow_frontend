@@ -8,6 +8,13 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
+    // ✅ Token d'authentification
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers["Authorization"] = `Token ${token}`;
+    }
+
+    // CSRF
     const csrfToken = document.cookie
       .split("; ")
       .find((row) => row.startsWith("csrftoken="))

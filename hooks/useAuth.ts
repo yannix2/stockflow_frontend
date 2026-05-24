@@ -65,7 +65,13 @@ export function useLogin() {
       return res.data;
     },
     onSuccess: (data) => {
+      // ✅ Sauvegarde le token si présent
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+      }
+
       queryClient.setQueryData(["current-user"], data.user);
+
       if (data.user?.role === "FOURNISSEUR") {
         router.replace("/fournisseur/fournisseur");
       } else if (data.user?.role === "CLIENT") {

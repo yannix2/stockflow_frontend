@@ -343,12 +343,11 @@ export function useUsers() {
   return useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const res = await api.get("/api/users/users/");
+      const res = await api.get("/api/users/users/?page_size=500");
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
   });
 }
-
 export function useUpdateMember(warehouseId: number) {
   const queryClient = useQueryClient();
   return useMutation({
