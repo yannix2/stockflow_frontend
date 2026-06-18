@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCreateSale, useCreateSalePayment, useClients, useProducts } from "@/hooks/useSales";
 import {
-  X, ShoppingBag, ChevronDown, AlertTriangle, CreditCard, User, Upload, Image as ImageIcon,
+  X, ShoppingBag, ChevronDown, AlertTriangle, CreditCard, User, Upload, Image as ImageIcon, Search,
 } from "lucide-react";
 
 const U: React.CSSProperties = {
@@ -69,6 +69,165 @@ function toDatetimeLocal(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+/* ─── ProductPicker ─── */
+function ProductPicker({ products, value, onChange, dark }: {
+  products: any[]; value: number | ""; onChange: (id: number | "", price: number) => void; dark: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const txtMut = dark ? "text-white/50" : "text-[#111]/50";
+
+  const filtered = (products ?? []).filter((p: any) => {
+    const q = search.toLowerCase();
+    return !q ||
+      (p.designation ?? p.nom ?? "").toLowerCase().includes(q) ||
+      (p.reference ?? "").toLowerCase().includes(q);
+  });
+
+  const selected = (products ?? []).find((p: any) => p.id === value);
+
+  return (
+    <div className={`rounded-xl border overflow-hidden flex-1 ${dark ? "border-white/[0.07]" : "border-black/[0.07]"}`}>
+      {/* Barre de recherche */}
+      <div className={`flex items-center gap-2 px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#111]" : "border-black/[0.07] bg-[#f8f8f8]"}`}>
+        <Search size={12} className={txtMut} />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Rechercher un produit..."
+          className={`flex-1 text-[12px] bg-transparent focus:outline-none ${dark ? "text-white placeholder:text-white/40" : "text-[#111] placeholder:text-[#111]/40"}`}
+        />
+        {search && (
+          <button onClick={() => setSearch("")} className={txtMut}><X size={11} /></button>
+        )}
+      </div>
+      {/* Sélection actuelle */}
+      {selected && (
+        <div className={`flex items-center justify-between px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#FFD600]/8" : "border-black/[0.07] bg-yellow-50"}`}>
+          <div className="flex-1 min-w-0">
+            <p className={`text-[11px] font-bold truncate ${dark ? "text-white" : "text-[#111]"}`}>
+              ✓ {selected.designation ?? selected.nom ?? `Produit #${selected.id}`}
+            </p>
+            <p className={`text-[10px] ${txtMut}`}>{selected.reference} · {fmtDT(selected.selling_price ?? 0)}</p>
+          </div>
+          <button onClick={() => onChange("", 0)} className={`ml-2 flex-shrink-0 ${txtMut} hover:text-[#E24B4A]`}>
+            <X size={11} />
+          </button>
+        </div>
+      )}
+      {/* Liste */}
+      <div className="max-h-36 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className={`px-3 py-4 text-center text-[12px] font-medium ${txtMut}`}>
+            {search ? "Aucun résultat" : "Aucun produit disponible"}
+          </div>
+        ) : (
+          filtered.map((p: any) => (
+            <div key={p.id}
+              onClick={() => { onChange(p.id, Number(p.selling_price ?? 0)); setSearch(""); }}
+              className={`flex items-center justify-between px-3 py-2.5 cursor-pointer transition-colors border-b last:border-0 ${dark ? "border-white/[0.05]" : "border-black/[0.04]"} ${
+                value === p.id
+                  ? dark ? "bg-[#FFD600]/10" : "bg-yellow-50"
+                  : dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]"
+              }`}>
+              <div className="flex-1 min-w-0">
+                <p className={`text-[12px] font-semibold truncate ${dark ? "text-white" : "text-[#111]"}`}>
+                  {p.designation ?? p.nom ?? `Produit #${p.id}`}
+                </p>
+                <p className={`text-[10px] font-medium ${txtMut}`}>
+                  {p.reference} · {fmtDT(p.selling_price ?? 0)}
+                </p>
+              </div>
+              {value === p.id && (
+                <div className="w-4 h-4 rounded-full bg-[#FFD600] flex items-center justify-center flex-shrink-0 ml-2">
+                  <span className="text-black text-[9px] font-black">✓</span>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ─── ClientPicker ─── */
+function ClientPicker({ clients, value, onChange, dark }: {
+  clients: any[]; value: number | ""; onChange: (id: number | "") => void; dark: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const txtMut = dark ? "text-white/50" : "text-[#111]/50";
+
+  const filtered = (clients ?? []).filter((c: any) => {
+    const q = search.toLowerCase();
+    return !q ||
+      (c.nom ?? "").toLowerCase().includes(q) ||
+      (c.prenom ?? "").toLowerCase().includes(q) ||
+      (c.nom_complet ?? "").toLowerCase().includes(q) ||
+      (c.telephone ?? "").includes(q);
+  });
+
+  const selected = (clients ?? []).find((c: any) => c.id === value);
+
+  return (
+    <div className={`rounded-xl border overflow-hidden ${dark ? "border-white/[0.07]" : "border-black/[0.07]"}`}>
+      <div className={`flex items-center gap-2 px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#111]" : "border-black/[0.07] bg-[#f8f8f8]"}`}>
+        <Search size={12} className={txtMut} />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Rechercher un client..."
+          className={`flex-1 text-[12px] bg-transparent focus:outline-none ${dark ? "text-white placeholder:text-white/40" : "text-[#111] placeholder:text-[#111]/40"}`}
+        />
+        {search && (
+          <button onClick={() => setSearch("")} className={txtMut}><X size={11} /></button>
+        )}
+      </div>
+      {selected && (
+        <div className={`flex items-center justify-between px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#FFD600]/8" : "border-black/[0.07] bg-yellow-50"}`}>
+          <div className="flex-1 min-w-0">
+            <p className={`text-[11px] font-bold truncate ${dark ? "text-white" : "text-[#111]"}`}>
+              ✓ {selected.nom_complet ?? `${selected.prenom} ${selected.nom}`}
+            </p>
+            {selected.telephone && <p className={`text-[10px] ${txtMut}`}>{selected.telephone}</p>}
+          </div>
+          <button onClick={() => onChange("")} className={`ml-2 flex-shrink-0 ${txtMut} hover:text-[#E24B4A]`}>
+            <X size={11} />
+          </button>
+        </div>
+      )}
+      <div className="max-h-36 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className={`px-3 py-4 text-center text-[12px] font-medium ${txtMut}`}>
+            {search ? "Aucun résultat" : "Aucun client disponible"}
+          </div>
+        ) : (
+          filtered.map((c: any) => (
+            <div key={c.id}
+              onClick={() => { onChange(c.id); setSearch(""); }}
+              className={`flex items-center justify-between px-3 py-2.5 cursor-pointer transition-colors border-b last:border-0 ${dark ? "border-white/[0.05]" : "border-black/[0.04]"} ${
+                value === c.id
+                  ? dark ? "bg-[#FFD600]/10" : "bg-yellow-50"
+                  : dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]"
+              }`}>
+              <div className="flex-1 min-w-0">
+                <p className={`text-[12px] font-semibold truncate ${dark ? "text-white" : "text-[#111]"}`}>
+                  {c.nom_complet ?? `${c.prenom} ${c.nom}`}
+                </p>
+                {c.telephone && <p className={`text-[10px] font-medium ${txtMut}`}>{c.telephone}</p>}
+              </div>
+              {value === c.id && (
+                <div className="w-4 h-4 rounded-full bg-[#FFD600] flex items-center justify-center flex-shrink-0 ml-2">
+                  <span className="text-black text-[9px] font-black">✓</span>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose: () => void }) {
   const createSale        = useCreateSale();
   const createSalePayment = useCreateSalePayment();
@@ -101,19 +260,16 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
 
   const totalAmount = lignes.reduce((s, l) => s + l.quantity * Number(l.price), 0);
 
-  /* ── Lignes ── */
   const handleLigneChange = (i: number, field: string, value: any) => {
     const next = [...lignes];
     if (field === "productId") {
-      const p = (products ?? []).find((p: any) => p.id === Number(value));
-      next[i] = { ...next[i], productId: value ? Number(value) : "", price: Number(p?.selling_price ?? 0) };
+      next[i] = { ...next[i], productId: value.id, price: value.price };
     } else {
       next[i] = { ...next[i], [field]: value };
     }
     setLignes(next);
   };
 
-  /* ── Photo chèque ── */
   function handleChequePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -154,7 +310,6 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
 
   async function handleConfirm() {
     setConfirmError("");
-
     if (modePaiement.value === "CHEQUE") {
       if (!numeroReference.trim()) { setConfirmError("Le numéro de chèque est obligatoire."); return; }
       if (!chequePhoto)            { setConfirmError("La photo du chèque est obligatoire."); return; }
@@ -162,7 +317,6 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
     if (modePaiement.value === "CARTE_BANCAIRE" && !numeroReference.trim()) {
       setConfirmError("Le numéro de transaction est obligatoire."); return;
     }
-
     const montantFinal = typeReglement === "TOTAL" ? totalAmount : Number(montantPartiel);
     if (typeReglement === "PARTIEL") {
       if (montantFinal <= 0) { setConfirmError("Montant invalide."); return; }
@@ -170,10 +324,8 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
         setConfirmError(`Montant supérieur au total (${fmtDT(totalAmount)}).`); return;
       }
     }
-
     setIsPending(true);
     try {
-      /* ── 1. Créer la vente ── */
       const vente = await createSale.mutateAsync({
         client:              estPassager ? null : (clientId ? Number(clientId) : null),
         est_passager:        estPassager,
@@ -189,13 +341,9 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
           produit: Number(l.productId), variante: null, quantite: l.quantity, prix_unitaire: l.price,
         })),
       });
-
       const venteId = vente?.id ?? vente?.vente?.id;
-
-      /* ── 2. Enregistrer le paiement ── */
       if (venteId && montantFinal > 0) {
         if (modePaiement.value === "CHEQUE" && chequePhoto) {
-          /* FormData pour envoyer la photo */
           const formData = new FormData();
           formData.append("vente_id",         String(venteId));
           formData.append("payment_type",     typeReglement === "TOTAL" ? "TOTAL" : "PARTIAL");
@@ -203,26 +351,16 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
           formData.append("mode_paiement",    "CHEQUE");
           formData.append("numero_reference", numeroReference.trim());
           formData.append("piece_jointe",     chequePhoto, chequePhoto.name);
-
           const token = localStorage.getItem("token") ?? localStorage.getItem("auth_token") ?? "";
           const res   = await fetch("/api/sales/payments/create/", {
-            method:  "POST",
-            headers: token ? { Authorization: `Token ${token}` } : {},
-            body:    formData,
+            method: "POST", headers: token ? { Authorization: `Token ${token}` } : {}, body: formData,
           });
-
           if (!res.ok) {
             const err     = await res.json().catch(() => ({}));
-            const message =
-              err?.error ?? err?.message ?? err?.detail ??
-              (typeof err === "object" && Object.keys(err).length > 0
-                ? Object.entries(err).map(([k, v]) => `${k}: ${Array.isArray(v) ? v[0] : v}`).join(" | ")
-                : null) ??
-              `Erreur HTTP ${res.status}`;
+            const message = err?.error ?? err?.message ?? err?.detail ?? `Erreur HTTP ${res.status}`;
             throw Object.assign(new Error(String(message)), { response: { data: err } });
           }
         } else {
-          /* JSON pour espèces / carte */
           await createSalePayment.mutateAsync({
             vente_id:         venteId,
             payment_type:     typeReglement === "TOTAL" ? "TOTAL" : "PARTIAL",
@@ -232,20 +370,16 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
           });
         }
       }
-
       onClose();
     } catch (e: any) {
-      console.error("Erreur vente/paiement:", e?.response?.data ?? e?.message ?? e);
       const data = e?.response?.data;
       const raw  =
         data?.error ?? data?.message ?? data?.detail ??
         (Array.isArray(data?.non_field_errors) ? data.non_field_errors[0] : null) ??
         (typeof data === "object" && data !== null && Object.keys(data).length > 0
-          ? Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v[0] : v}`).join(" | ")
-          : null) ??
+          ? Object.entries(data).map(([k, v]) => `${k}: ${Array.isArray(v) ? v[0] : v}`).join(" | ") : null) ??
         (typeof data === "string" ? data : null) ??
         e?.message ?? "Erreur inattendue.";
-
       const isStock = typeof raw === "string" && (
         raw.toLowerCase().includes("stock") ||
         raw.toLowerCase().includes("insuffisant") ||
@@ -312,16 +446,12 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
           ) : (
             <div>
               <Lbl dark={dark}>Client <span className="text-[#E24B4A]">*</span></Lbl>
-              <div className="relative">
-                <select value={clientId} onChange={e => setClientId(e.target.value ? Number(e.target.value) : "")}
-                  className={`${inpCls(dark)} appearance-none pr-8`}>
-                  <option value="">Sélectionner un client</option>
-                  {(clients ?? []).map((c: any) => (
-                    <option key={c.id} value={c.id}>{c.prenom} {c.nom}</option>
-                  ))}
-                </select>
-                <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
-              </div>
+              <ClientPicker
+                clients={clients ?? []}
+                value={clientId}
+                onChange={id => setClientId(id)}
+                dark={dark}
+              />
             </div>
           )}
 
@@ -334,33 +464,38 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                 + Ajouter ligne
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-3">
               {lignes.map((l, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <select value={l.productId || ""} onChange={e => handleLigneChange(i, "productId", e.target.value)}
-                      className={`${inpCls(dark)} appearance-none pr-8`}>
-                      <option value="">Produit...</option>
-                      {(products ?? []).map((p: any) => (
-                        <option key={p.id} value={p.id}>
-                          {p.designation ?? p.nom ?? `Produit #${p.id}`} — {fmtDT(p.selling_price ?? 0)}
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${txtMut}`} />
+                <div key={i} className={`p-3 rounded-xl border ${dark ? "bg-white/[0.03] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Ligne #{i + 1}</p>
+                    {lignes.length > 1 && (
+                      <button onClick={() => setLignes(l => l.filter((_, j) => j !== i))}
+                        className="w-6 h-6 rounded-lg flex items-center justify-center hover:bg-[#E24B4A]/10 transition-colors">
+                        <X size={11} className="text-[#E24B4A]" />
+                      </button>
+                    )}
                   </div>
-                  <input type="number" min={1} value={l.quantity}
-                    onChange={e => handleLigneChange(i, "quantity", Number(e.target.value))}
-                    className={`w-20 px-3 py-3 text-[13px] rounded-xl border focus:outline-none transition-colors text-center ${
-                      dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
-                           : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
-                    }`} />
-                  {lignes.length > 1 && (
-                    <button onClick={() => setLignes(l => l.filter((_, j) => j !== i))}
-                      className="w-9 h-9 rounded-xl border border-[#E24B4A]/20 flex items-center justify-center hover:bg-[#E24B4A]/10 transition-colors flex-shrink-0">
-                      <X size={13} className="text-[#E24B4A]" />
-                    </button>
-                  )}
+                  <ProductPicker
+                    products={products ?? []}
+                    value={l.productId}
+                    onChange={(id, price) => handleLigneChange(i, "productId", { id, price })}
+                    dark={dark}
+                  />
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className={`text-[11px] font-semibold flex-shrink-0 ${dark ? "text-white" : "text-[#111]"}`}>Quantité :</p>
+                    <input type="number" min={1} value={l.quantity}
+                      onChange={e => handleLigneChange(i, "quantity", Number(e.target.value))}
+                      className={`w-24 px-3 py-2 text-[13px] rounded-xl border focus:outline-none transition-colors text-center font-bold ${
+                        dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
+                             : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
+                      }`} />
+                    {l.productId !== "" && (
+                      <p className={`text-[11px] font-medium ${txtMut}`}>
+                        = {fmtDT(l.quantity * l.price)}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -415,7 +550,6 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
               }`}
               style={{ maxHeight: "92vh" }}>
               <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29] flex-shrink-0" />
-
               <div className={`flex-shrink-0 flex items-center justify-between px-6 py-5 border-b ${divCls}`}>
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center">
@@ -433,7 +567,6 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
               </div>
 
               <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
-
                 {/* Résumé */}
                 <div className={`p-4 rounded-xl border space-y-2 ${rowBg}`}>
                   <p style={U} className={`text-[12px] mb-2 ${txtMain}`}>Résumé</p>
@@ -501,15 +634,14 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                         className={`py-2.5 rounded-xl text-[11px] font-bold border-2 transition-all ${
                           modePaiement.value === m.value
                             ? "border-[#FFD600] bg-[#FFD600] text-black"
-                            : dark
-                              ? "border-white/[0.07] text-white hover:border-white/20"
-                              : "border-black/[0.07] text-[#111] hover:border-black/20"
+                            : dark ? "border-white/[0.07] text-white hover:border-white/20"
+                                   : "border-black/[0.07] text-[#111] hover:border-black/20"
                         }`}>{m.label}</button>
                     ))}
                   </div>
                 </div>
 
-                {/* Chèque — numéro + photo */}
+                {/* Chèque */}
                 {modePaiement.value === "CHEQUE" && (
                   <>
                     <div>
@@ -518,10 +650,8 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                       </p>
                       <input value={numeroReference}
                         onChange={e => { setNumeroReference(e.target.value); setConfirmError(""); }}
-                        placeholder="N° du chèque..."
-                        className={inpCls(dark)} />
+                        placeholder="N° du chèque..." className={inpCls(dark)} />
                     </div>
-
                     <div>
                       <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${txtMut}`}>
                         Photo du chèque <span className="text-[#E24B4A]">*</span>
@@ -540,9 +670,8 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                       ) : (
                         <button onClick={() => fileInputRef.current?.click()}
                           className={`w-full rounded-xl border-2 border-dashed py-6 flex flex-col items-center gap-2 transition-colors ${
-                            dark
-                              ? "border-white/[0.12] hover:border-[#FFD600]/40 hover:bg-[#FFD600]/5"
-                              : "border-black/[0.12] hover:border-[#FFD600]/60 hover:bg-[#FFD600]/5"
+                            dark ? "border-white/[0.12] hover:border-[#FFD600]/40 hover:bg-[#FFD600]/5"
+                                 : "border-black/[0.12] hover:border-[#FFD600]/60 hover:bg-[#FFD600]/5"
                           }`}>
                           <div className="w-10 h-10 rounded-xl bg-[#FFD600]/10 flex items-center justify-center">
                             <ImageIcon size={18} className="text-[#FFD600]" />
@@ -558,8 +687,7 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                           </div>
                         </button>
                       )}
-                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden"
-                        onChange={handleChequePhoto} />
+                      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleChequePhoto} />
                     </div>
                   </>
                 )}
@@ -572,8 +700,7 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                     </p>
                     <input value={numeroReference}
                       onChange={e => { setNumeroReference(e.target.value); setConfirmError(""); }}
-                      placeholder="Réf. transaction..."
-                      className={inpCls(dark)} />
+                      placeholder="Réf. transaction..." className={inpCls(dark)} />
                   </div>
                 )}
 
@@ -594,12 +721,8 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                             ? "border-[#FFD600] bg-[#FFD600]"
                             : dark ? "border-white/[0.07] hover:border-white/20" : "border-black/[0.07] hover:border-black/20"
                         }`}>
-                        <p style={U} className={`text-[12px] ${typeReglement === t.value ? "text-black" : txtMain}`}>
-                          {t.label}
-                        </p>
-                        <p className={`text-[10px] mt-0.5 ${typeReglement === t.value ? "text-black/60" : txtMut}`}>
-                          {t.sub}
-                        </p>
+                        <p style={U} className={`text-[12px] ${typeReglement === t.value ? "text-black" : txtMain}`}>{t.label}</p>
+                        <p className={`text-[10px] mt-0.5 ${typeReglement === t.value ? "text-black/60" : txtMut}`}>{t.sub}</p>
                       </button>
                     ))}
                   </div>
@@ -612,14 +735,11 @@ export default function AddSaleModal({ dark, onClose }: { dark: boolean; onClose
                       Montant à payer <span className="text-[#E24B4A]">*</span>
                     </p>
                     <input
-                      type={montantFocus ? "number" : "text"}
-                      step="0.001" min={0.001}
+                      type={montantFocus ? "number" : "text"} step="0.001" min={0.001}
                       value={montantFocus ? montantPartiel : fmtDT(Number(montantPartiel) || 0)}
-                      onFocus={() => setMontantFocus(true)}
-                      onBlur={() => setMontantFocus(false)}
+                      onFocus={() => setMontantFocus(true)} onBlur={() => setMontantFocus(false)}
                       onChange={e => { setMontantPartiel(e.target.value); setConfirmError(""); }}
-                      className={inpCls(dark)}
-                    />
+                      className={inpCls(dark)} />
                     <p className={`text-[10px] mt-1.5 font-medium ${txtMut}`}>
                       Max : <span className="text-[#FFD600] font-bold">{fmtDT(totalAmount)}</span>
                     </p>

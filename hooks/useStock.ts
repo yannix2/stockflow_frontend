@@ -7,8 +7,8 @@ export function useStock(filters?: { warehouse?: number; produit?: number; statu
     queryFn: async () => {
       const params = new URLSearchParams();
       if (filters?.warehouse) params.append("warehouse", String(filters.warehouse));
-      if (filters?.produit) params.append("produit", String(filters.produit));
-      if (filters?.statut) params.append("statut", filters.statut);
+      if (filters?.produit)   params.append("produit",   String(filters.produit));
+      if (filters?.statut)    params.append("statut",    filters.statut);
       const res = await api.get(`/api/stock/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
@@ -51,26 +51,34 @@ export function useStockMovements(stockId: number) {
 }
 
 export function useAllMovements(filters?: {
-  type?: string; motif?: string; warehouse_from?: number; warehouse_to?: number;
-  page?: number; date_debut?: string; date_fin?: string;
+  type?: string;
+  motif?: string;
+  warehouse?: number;        // filtre par warehouse (from OU to)
+  warehouse_from?: number;
+  warehouse_to?: number;
+  page?: number;
+  date_debut?: string;
+  date_fin?: string;
 }) {
   return useQuery({
     queryKey: ["all-movements", filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters?.type) params.append("type", filters.type);
-      if (filters?.motif) params.append("motif", filters.motif);
+      if (filters?.type)           params.append("type",           filters.type);
+      if (filters?.motif)          params.append("motif",          filters.motif);
+      if (filters?.warehouse)      params.append("warehouse",      String(filters.warehouse));
       if (filters?.warehouse_from) params.append("warehouse_from", String(filters.warehouse_from));
-      if (filters?.warehouse_to) params.append("warehouse_to", String(filters.warehouse_to));
-      if (filters?.page) params.append("page", String(filters.page));
-      if (filters?.date_debut) params.append("date_debut", filters.date_debut);
-      if (filters?.date_fin) params.append("date_fin", filters.date_fin);
+      if (filters?.warehouse_to)   params.append("warehouse_to",   String(filters.warehouse_to));
+      if (filters?.page)           params.append("page",           String(filters.page));
+      if (filters?.date_debut)     params.append("date_debut",     filters.date_debut);
+      if (filters?.date_fin)       params.append("date_fin",       filters.date_fin);
       const res = await api.get(`/api/stock-movements/?${params.toString()}`);
       if (res.data?.results !== undefined) return res.data;
       return { count: res.data.length, next: null, previous: null, results: res.data };
     },
   });
 }
+
 export function useAdjustStock() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -126,7 +134,7 @@ export function useAlerts(filters?: { resolu?: boolean; warehouse?: number }) {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (filters?.resolu !== undefined) params.append("resolu", String(filters.resolu));
-      if (filters?.warehouse) params.append("warehouse", String(filters.warehouse));
+      if (filters?.warehouse)            params.append("warehouse", String(filters.warehouse));
       const res = await api.get(`/api/alerts/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
@@ -175,7 +183,7 @@ export function useCommandes(filters?: { statut?: string; warehouse?: number }) 
     queryKey: ["commandes", filters],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (filters?.statut) params.append("statut", filters.statut);
+      if (filters?.statut)    params.append("statut",    filters.statut);
       if (filters?.warehouse) params.append("warehouse", String(filters.warehouse));
       const res = await api.get(`/api/commandes/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
@@ -208,18 +216,7 @@ export function useUpdateCommandeStatut() {
   });
 }
 
-export function usePointerCommande() {
-  return useUpdateCommandeStatut();
-}
-
-export function usePrepareCommande() {
-  return useUpdateCommandeStatut();
-}
-
-export function useFinalizCommande() {
-  return useUpdateCommandeStatut();
-}
-
-export function useLivrerCommande() {
-  return useUpdateCommandeStatut();
-}
+export function usePointerCommande()  { return useUpdateCommandeStatut(); }
+export function usePrepareCommande()  { return useUpdateCommandeStatut(); }
+export function useFinalizCommande()  { return useUpdateCommandeStatut(); }
+export function useLivrerCommande()   { return useUpdateCommandeStatut(); }

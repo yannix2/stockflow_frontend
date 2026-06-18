@@ -12,6 +12,7 @@ import {
 } from "@/hooks/usePurchases";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { useStock } from "@/hooks/useStock";
+import { useWarehouses } from "@/hooks/useWarehouses";
 import {
   ShoppingCart, Plus, X, Search,
   Package, TrendingUp, Clock, CheckCircle,
@@ -100,7 +101,6 @@ function Lbl({ dark, children }: { dark: boolean; children: React.ReactNode }) {
   );
 }
 
-/* ── Modal ── */
 function Modal({ children, onClose, dark, wide = false }: {
   children: React.ReactNode; onClose: () => void; dark: boolean; wide?: boolean;
 }) {
@@ -165,22 +165,18 @@ function CloseBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
   );
 }
 
-/* ── AchatDetailModal ── */
 function AchatDetailModal({ achats, onClose, dark }: { achats: any[]; onClose: () => void; dark: boolean }) {
   const txtMain = dark ? "text-white" : "text-[#111]";
   const txtMut  = dark ? "text-white" : "text-[#111]";
   const divCls  = dark ? "border-white/[0.07]" : "border-black/[0.07]";
   const thBg    = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
   const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
-
   return (
     <Modal onClose={onClose} dark={dark} wide>
-      <MHead
-        title="Bons d'achat"
+      <MHead title="Bons d'achat"
         sub={`${achats.length} achat${achats.length > 1 ? "s" : ""} lié${achats.length > 1 ? "s" : ""}`}
         icon={<div className="w-10 h-10 bg-[#FFD600]/12 rounded-xl flex items-center justify-center"><ShoppingCart size={17} className="text-[#c49a00]" /></div>}
-        onClose={onClose} dark={dark}
-      />
+        onClose={onClose} dark={dark} />
       <div className="flex-1 overflow-y-auto">
         <table className="w-full">
           <thead>
@@ -207,7 +203,6 @@ function AchatDetailModal({ achats, onClose, dark }: { achats: any[]; onClose: (
   );
 }
 
-/* ── PaiementDetailModal ── */
 function PaiementDetailModal({ paiements, onClose, dark }: { paiements: any[]; onClose: () => void; dark: boolean }) {
   const txtMain = dark ? "text-white" : "text-[#111]";
   const txtMut  = dark ? "text-white" : "text-[#111]";
@@ -215,15 +210,12 @@ function PaiementDetailModal({ paiements, onClose, dark }: { paiements: any[]; o
   const thBg    = dark ? "bg-[#222]" : "bg-[#f8f8f8]";
   const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
   const total   = paiements.reduce((s: number, p: any) => s + Number(p.montant ?? 0), 0);
-
   return (
     <Modal onClose={onClose} dark={dark} wide>
-      <MHead
-        title="Paiements"
+      <MHead title="Paiements"
         sub={`${paiements.length} paiement${paiements.length > 1 ? "s" : ""} · Total ${fmtDT(total)}`}
         icon={<div className="w-10 h-10 bg-[#22c55e]/12 rounded-xl flex items-center justify-center"><CheckCircle size={17} className="text-[#22c55e]" /></div>}
-        onClose={onClose} dark={dark}
-      />
+        onClose={onClose} dark={dark} />
       <div className="flex-1 overflow-y-auto">
         <table className="w-full">
           <thead>
@@ -261,14 +253,11 @@ function PaiementDetailModal({ paiements, onClose, dark }: { paiements: any[]; o
   );
 }
 
-/* ── AchatCell ── */
 function AchatCell({ commandeId, dark }: { commandeId: number; dark: boolean }) {
   const { data: achats } = usePurchasesByCommande(commandeId);
   const [show, setShow]  = useState(false);
   const txtMut = dark ? "text-white" : "text-[#111]";
-
   if (!achats || achats.length === 0) return <span className={`text-[11px] italic ${txtMut}`}>—</span>;
-
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -289,14 +278,11 @@ function AchatCell({ commandeId, dark }: { commandeId: number; dark: boolean }) 
   );
 }
 
-/* ── PaiementCell ── */
 function PaiementCell({ commandeId, dark }: { commandeId: number; dark: boolean }) {
   const { data: paiements } = usePaiementsByCommande(commandeId, { enabled: !!commandeId && commandeId > 0 });
   const [show, setShow] = useState(false);
   const txtMut = dark ? "text-white" : "text-[#111]";
-
   if (!paiements || paiements.length === 0) return <span className={`text-[11px] italic ${txtMut}`}>—</span>;
-
   return (
     <>
       <div className="flex flex-col gap-1">
@@ -317,7 +303,6 @@ function PaiementCell({ commandeId, dark }: { commandeId: number; dark: boolean 
   );
 }
 
-/* ── OrderDetailDialog ── */
 function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClose: () => void; dark: boolean }) {
   const { data: order, isLoading } = usePurchaseOrder(orderId);
   const txtMain = dark ? "text-white" : "text-[#111]";
@@ -325,7 +310,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
   const divCls  = dark ? "border-white/[0.07]" : "border-black/[0.07]";
   const rowBg   = dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
   const thBg    = dark ? "bg-[#222] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]";
-
   return (
     <Modal onClose={onClose} dark={dark} wide>
       <MHead
@@ -361,7 +345,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
                 <p style={U} className={`text-[13px] ${txtMain}`}>{new Date(order.date_commande).toLocaleDateString("fr-FR")}</p>
               </div>
             </div>
-
             {(() => {
               const info = getAdminStatusInfo(order.statut);
               if (!info.message) return null;
@@ -373,8 +356,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
               };
               return <div className={`p-3 border rounded-xl text-[12px] font-medium ${cls[info.type]}`}>{info.message}</div>;
             })()}
-
-            {/* Montants */}
             <div className="p-4 bg-[#FFD600] rounded-xl">
               <div className="grid grid-cols-3 gap-3">
                 {[
@@ -389,7 +370,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
                 ))}
               </div>
             </div>
-
             {(Number(order.frais_transport) > 0 || Number(order.frais_supplementaires) > 0) && (
               <div className="grid grid-cols-2 gap-3">
                 {Number(order.frais_transport) > 0 && (
@@ -406,12 +386,8 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
                 )}
               </div>
             )}
-
-            {/* Produits */}
             <div>
-              <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${txtMut}`}>
-                Produits ({order.lignes?.length ?? 0})
-              </p>
+              <p className={`text-[10px] font-bold uppercase tracking-[0.12em] mb-2 ${txtMut}`}>Produits ({order.lignes?.length ?? 0})</p>
               <div className={`rounded-xl border overflow-hidden ${divCls}`}>
                 <table className="w-full">
                   <thead>
@@ -436,7 +412,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
                 </table>
               </div>
             </div>
-
             {order.note && (
               <div className={`p-3 rounded-xl border ${rowBg}`}>
                 <p className={`text-[10px] uppercase tracking-wider mb-1 font-bold ${txtMut}`}>Note</p>
@@ -449,7 +424,6 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
                 <p className={`text-[13px] ${txtMain}`}>{order.note_fournisseur}</p>
               </div>
             )}
-
             <div className={`p-3 rounded-xl border space-y-2 ${rowBg}`}>
               <p style={U} className={`text-[12px] mb-1 ${txtMain}`}>Traçabilité</p>
               {[
@@ -470,13 +444,11 @@ function OrderDetailDialog({ orderId, onClose, dark }: { orderId: number; onClos
   );
 }
 
-/* ── AnnulationDialog ── */
 function AnnulationDialog({ order, onClose, dark }: { order: any; onClose: () => void; dark: boolean }) {
   const changerStatut = useChangerStatut();
   const [error, setError] = useState("");
   const txtMain = dark ? "text-white" : "text-[#111]";
   const txtMut  = dark ? "text-white" : "text-[#111]";
-
   async function handleAnnuler() {
     try {
       await changerStatut.mutateAsync({ id: order.id, statut: "annulee" });
@@ -486,14 +458,11 @@ function AnnulationDialog({ order, onClose, dark }: { order: any; onClose: () =>
       setError(typeof msg === "string" ? msg : JSON.stringify(msg) ?? "Erreur.");
     }
   }
-
   return (
     <Modal onClose={onClose} dark={dark}>
-      <MHead
-        title="Annuler la commande" sub={order.code}
+      <MHead title="Annuler la commande" sub={order.code}
         icon={<div className="w-10 h-10 bg-[#E24B4A]/12 rounded-xl flex items-center justify-center"><Ban size={17} className="text-[#E24B4A]" /></div>}
-        onClose={onClose} dark={dark}
-      />
+        onClose={onClose} dark={dark} />
       <div className="px-6 py-5 space-y-4">
         <div className={`p-3.5 rounded-xl border ${dark ? "bg-[#E24B4A]/8 border-[#E24B4A]/20" : "bg-red-50 border-red-100"}`}>
           <p className={`text-[12px] font-bold mb-1 ${dark ? "text-[#E24B4A]" : "text-red-700"}`}>Action irréversible</p>
@@ -502,10 +471,7 @@ function AnnulationDialog({ order, onClose, dark }: { order: any; onClose: () =>
           </p>
         </div>
         <div className={`p-3.5 rounded-xl border space-y-2 ${dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
-          {[
-            { label: "Fournisseur", value: order.fournisseur_nom },
-            { label: "Montant TTC", value: fmtDT(order.montant_ttc) },
-          ].map(({ label, value }) => (
+          {[{ label: "Fournisseur", value: order.fournisseur_nom }, { label: "Montant TTC", value: fmtDT(order.montant_ttc) }].map(({ label, value }) => (
             <div key={label} className="flex justify-between">
               <span className={`text-[12px] font-medium ${txtMut}`}>{label}</span>
               <span style={U} className={`text-[12px] ${txtMain}`}>{value}</span>
@@ -527,11 +493,10 @@ function AnnulationDialog({ order, onClose, dark }: { order: any; onClose: () =>
   );
 }
 
-/* ── ReceptionDialog ── */
 function ReceptionDialog({ order, onClose, dark }: { order: any; onClose: () => void; dark: boolean }) {
   const recevoirCommande = useRecevoirCommande();
-  const [facturePhoto,       setFacturePhoto]       = useState<File | null>(null);
-  const [bonLivraisonPhoto,  setBonLivraisonPhoto]  = useState<File | null>(null);
+  const [facturePhoto,      setFacturePhoto]      = useState<File | null>(null);
+  const [bonLivraisonPhoto, setBonLivraisonPhoto] = useState<File | null>(null);
   const factureRef = useRef<HTMLInputElement | null>(null);
   const bonRef     = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState("");
@@ -562,11 +527,9 @@ function ReceptionDialog({ order, onClose, dark }: { order: any; onClose: () => 
         <Lbl dark={dark}>{label} {required && <span className="text-[#E24B4A]">*</span>}</Lbl>
         <div onClick={() => inputRef.current?.click()}
           className={`border-2 border-dashed rounded-xl p-4 cursor-pointer transition-colors text-center ${
-            file
-              ? "border-[#22c55e]/40 bg-[#22c55e]/6"
-              : dark
-                ? "border-white/[0.15] hover:border-[#FFD600]/40 hover:bg-[#FFD600]/5"
-                : "border-black/[0.12] hover:border-[#FFD600]/60 hover:bg-yellow-50"
+            file ? "border-[#22c55e]/40 bg-[#22c55e]/6"
+                 : dark ? "border-white/[0.15] hover:border-[#FFD600]/40 hover:bg-[#FFD600]/5"
+                        : "border-black/[0.12] hover:border-[#FFD600]/60 hover:bg-yellow-50"
           }`}>
           {file ? (
             <div className="flex items-center justify-between">
@@ -595,11 +558,9 @@ function ReceptionDialog({ order, onClose, dark }: { order: any; onClose: () => 
 
   return (
     <Modal onClose={onClose} dark={dark}>
-      <MHead
-        title="Réceptionner" sub={`${order.code} · Stock auto`}
+      <MHead title="Réceptionner" sub={`${order.code} · Stock auto`}
         icon={<div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center"><Package size={17} className="text-black" /></div>}
-        onClose={onClose} dark={dark}
-      />
+        onClose={onClose} dark={dark} />
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
         <div className={`p-3.5 rounded-xl border text-[12px] font-medium ${
           dark ? "bg-[#60a5fa]/8 border-[#60a5fa]/20 text-[#60a5fa]" : "bg-blue-50 border-blue-200 text-blue-800"
@@ -607,11 +568,7 @@ function ReceptionDialog({ order, onClose, dark }: { order: any; onClose: () => 
           La réception entre le stock automatiquement. La facture est <strong>obligatoire</strong>.
         </div>
         <div className={`p-3.5 rounded-xl border space-y-2 ${dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
-          {[
-            { label: "Fournisseur", value: order.fournisseur_nom },
-            { label: "Dépôt",       value: order.depot_nom       },
-            { label: "Montant TTC", value: fmtDT(order.montant_ttc) },
-          ].map(({ label, value }) => (
+          {[{ label: "Fournisseur", value: order.fournisseur_nom }, { label: "Dépôt", value: order.depot_nom }, { label: "Montant TTC", value: fmtDT(order.montant_ttc) }].map(({ label, value }) => (
             <div key={label} className="flex justify-between">
               <span className={`text-[12px] font-medium ${txtMut}`}>{label}</span>
               <span style={U} className={`text-[12px] ${txtMain}`}>{value}</span>
@@ -642,10 +599,22 @@ function ReceptionDialog({ order, onClose, dark }: { order: any; onClose: () => 
 
 /* ── CreateOrderDialog ── */
 function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boolean }) {
-  const createOrder         = useCreatePurchaseOrder();
-  const { data: suppliers } = useSuppliers({ is_active: true });
-  const { data: stock }     = useStock();
-  const [form, setForm]   = useState({ fournisseur: "", tva: "19", note: "" });
+  const createOrder           = useCreatePurchaseOrder();
+  const { data: suppliers }   = useSuppliers({ is_active: true });
+  const { data: stock }       = useStock();
+  const { data: warehouses }  = useWarehouses();
+  const { data: currentUser } = useCurrentUser();
+
+  const role            = (currentUser as any)?.role ?? "";
+  const userWarehouseId = (currentUser as any)?.warehouse_id;
+  const isFixedDepot    = ["GERANT", "RESPONSABLE_DEPOT", "STOCK_MANAGER"].includes(role);
+
+  const [form, setForm] = useState({
+    fournisseur: "",
+    depot:       isFixedDepot && userWarehouseId ? String(userWarehouseId) : "",
+    tva:         "19",
+    note:        "",
+  });
   const [lines, setLines] = useState<{ produit: number; quantite: number }[]>([{ produit: 0, quantite: 1 }]);
   const [error, setError] = useState("");
 
@@ -653,17 +622,28 @@ function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boole
     new Map((stock ?? []).map((st: any) => [st.produit, { id: st.produit, nom: st.produit_nom }])).values()
   );
 
-  function addLine()    { setLines(p => [...p, { produit: 0, quantite: 1 }]); }
+  const depotName = (warehouses ?? []).find(
+    (w: any) => String(w.id) === String(userWarehouseId)
+  )?.nom ?? "Mon entrepôt";
+
+  function addLine() { setLines(p => [...p, { produit: 0, quantite: 1 }]); }
   function removeLine(i: number) { setLines(p => p.filter((_, idx) => idx !== i)); }
-  function updateLine(i: number, field: "produit"|"quantite", value: number) {
+  function updateLine(i: number, field: "produit" | "quantite", value: number) {
     setLines(p => p.map((l, idx) => idx === i ? { ...l, [field]: value } : l));
   }
 
   async function handleSubmit() {
     if (!form.fournisseur)                               { setError("Sélectionnez un fournisseur."); return; }
+    if (!form.depot)                                     { setError("Sélectionnez un dépôt."); return; }
     if (lines.some(l => !l.produit || l.quantite <= 0)) { setError("Remplissez tous les produits et quantités."); return; }
     try {
-      await createOrder.mutateAsync({ fournisseur: Number(form.fournisseur), tva: Number(form.tva), note: form.note, lignes: lines });
+      await createOrder.mutateAsync({
+        fournisseur: Number(form.fournisseur),
+        depot:       Number(form.depot),
+        tva:         Number(form.tva),
+        note:        form.note,
+        lignes:      lines,
+      });
       onClose();
     } catch (err: any) {
       const msg = err?.response?.data;
@@ -673,23 +653,52 @@ function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boole
 
   return (
     <Modal onClose={onClose} dark={dark} wide>
-      <MHead
-        title="Nouvelle commande" sub="Commande d'achat fournisseur"
+      <MHead title="Nouvelle commande" sub="Commande d'achat fournisseur"
         icon={<div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center"><ShoppingCart size={18} className="text-black" /></div>}
-        onClose={onClose} dark={dark}
-      />
+        onClose={onClose} dark={dark} />
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+
+        {/* Fournisseur */}
         <div>
           <Lbl dark={dark}>Fournisseur <span className="text-[#E24B4A]">*</span></Lbl>
           <div className="relative">
             <select value={form.fournisseur} onChange={e => setForm(p => ({ ...p, fournisseur: e.target.value }))}
               className={`${inpCls(dark)} appearance-none pr-8`}>
               <option value="">Sélectionner...</option>
-              {(suppliers ?? []).map((sup: any) => <option key={String(sup.id)} value={String(sup.id)}>{sup.nom} ({sup.code})</option>)}
+              {(suppliers ?? []).map((sup: any) => (
+                <option key={String(sup.id)} value={String(sup.id)}>{sup.nom} ({sup.code})</option>
+              ))}
             </select>
             <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
           </div>
         </div>
+
+        {/* Dépôt */}
+        <div>
+          <Lbl dark={dark}>Dépôt de destination <span className="text-[#E24B4A]">*</span></Lbl>
+          {isFixedDepot ? (
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
+              <div className="w-2 h-2 rounded-full bg-[#FFD600] flex-shrink-0" />
+              <p style={U} className={`text-[13px] flex-1 ${dark ? "text-white" : "text-[#111]"}`}>{depotName}</p>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${dark ? "bg-[#FFD600]/12 text-[#c49a00]" : "bg-yellow-100 text-yellow-700"}`}>
+                Mon entrepôt
+              </span>
+            </div>
+          ) : (
+            <div className="relative">
+              <select value={form.depot} onChange={e => setForm(p => ({ ...p, depot: e.target.value }))}
+                className={`${inpCls(dark)} appearance-none pr-8`}>
+                <option value="">Sélectionner un dépôt...</option>
+                {(warehouses ?? []).map((w: any) => (
+                  <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
+                ))}
+              </select>
+              <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+            </div>
+          )}
+        </div>
+
+        {/* TVA + Note */}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Lbl dark={dark}>TVA (%)</Lbl>
@@ -700,6 +709,8 @@ function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boole
             <input value={form.note} onChange={e => setForm(p => ({ ...p, note: e.target.value }))} placeholder="Note optionnelle..." className={inpCls(dark)} />
           </div>
         </div>
+
+        {/* Produits */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <Lbl dark={dark}>Produits <span className="text-[#E24B4A]">*</span></Lbl>
@@ -733,7 +744,12 @@ function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boole
             ))}
           </div>
         </div>
-        {error && <div className="px-4 py-3 bg-[#E24B4A]/10 border border-[#E24B4A]/20 rounded-xl"><p className="text-[12px] text-[#E24B4A] font-medium">{error}</p></div>}
+
+        {error && (
+          <div className="px-4 py-3 bg-[#E24B4A]/10 border border-[#E24B4A]/20 rounded-xl">
+            <p className="text-[12px] text-[#E24B4A] font-medium">{error}</p>
+          </div>
+        )}
       </div>
       <MFoot dark={dark}>
         <CancelBtn onClick={onClose} dark={dark} />
@@ -750,10 +766,10 @@ function CreateOrderDialog({ onClose, dark }: { onClose: () => void; dark: boole
 
 /* ══════════════════════════════════════════════════════════════ */
 export default function PurchasesPage() {
-  const dark = useDarkMode();
+  const dark           = useDarkMode();
   const { data: user } = useCurrentUser();
 
-  const isRestricted    = ["GERANT","RESPONSABLE","RESPONSABLE_DEPOT","GESTIONNAIRE_STOCK"].includes(user?.role ?? "");
+  const isRestricted = ["GERANT","RESPONSABLE","RESPONSABLE_DEPOT","GESTIONNAIRE_STOCK"].includes(user?.role ?? "");
 
   const [search,          setSearch]          = useState("");
   const [statutFilter,    setStatutFilter]    = useState("");
@@ -799,7 +815,7 @@ export default function PurchasesPage() {
       {annulationOrder  && typeof window !== "undefined" && createPortal(<AnnulationDialog   order={annulationOrder}  onClose={() => setAnnulationOrder(null)} dark={dark} />, document.body)}
       {receptionOrder   && typeof window !== "undefined" && createPortal(<ReceptionDialog    order={receptionOrder}   onClose={() => setReceptionOrder(null)}  dark={dark} />, document.body)}
 
-      {/* ── Header ── */}
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -814,7 +830,7 @@ export default function PurchasesPage() {
         </button>
       </div>
 
-      {/* ── KPI Cards ── */}
+      {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map(({ label, value, sub, icon: Icon, accent }, i) => (
           <motion.div key={label}
@@ -841,13 +857,11 @@ export default function PurchasesPage() {
         ))}
       </div>
 
-      {/* ── Table ── */}
+      {/* Table */}
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.32, duration: 0.4 }}
         className={`${cardBg} rounded-2xl overflow-hidden`}>
-
         <div className="h-0.5 w-full bg-gradient-to-r from-[#fff72e] via-[#FFD600] to-[#deae29]" />
 
-        {/* Toolbar */}
         <div className={`flex items-center gap-3 px-5 py-4 border-b flex-wrap ${divider}`}>
           <p style={U} className={`text-[15px] ${txtMain}`}>
             Commandes <span className="text-[#FFD600]">({filtered.length})</span>
@@ -908,27 +922,17 @@ export default function PurchasesPage() {
                     const st      = STATUT_CONFIG[o.statut] ?? { label: o.statut_display, light: "bg-black/[0.05] text-[#111] border border-black/[0.07]", dark: "bg-white/10 text-white border border-white/10", dot: "#9CA3AF" };
                     const actions = getAdminActions(o.statut);
                     const isRecue = o.statut === "recue";
-
                     return (
                       <motion.tr key={o.id}
                         initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }}
                         className={`border-b ${divider} transition-colors cursor-pointer ${rowHov}`}
-                        onClick={() => setViewingOrder(o.id)}
-                      >
-                        <td className="px-4 py-3.5">
-                          <p style={U} className={`text-[12px] font-mono ${txtMut}`}>{o.code}</p>
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{o.fournisseur_nom}</p>
-                        </td>
+                        onClick={() => setViewingOrder(o.id)}>
+                        <td className="px-4 py-3.5"><p style={U} className={`text-[12px] font-mono ${txtMut}`}>{o.code}</p></td>
+                        <td className="px-4 py-3.5"><p style={U} className={`text-[13px] ${txtMain}`}>{o.fournisseur_nom}</p></td>
                         <td className={`px-4 py-3.5 text-[13px] font-medium ${txtMut}`}>{o.depot_nom}</td>
                         <td className={`px-4 py-3.5 text-[13px] font-medium ${txtMut}`}>{o.nb_produits}</td>
-                        <td className="px-4 py-3.5">
-                          <p style={U} className={`text-[13px] ${txtMain}`}>{fmtDT(o.montant_ttc)}</p>
-                        </td>
-                        <td className={`px-4 py-3.5 text-[12px] font-medium ${txtMut}`}>
-                          {new Date(o.date_commande).toLocaleDateString("fr-FR")}
-                        </td>
+                        <td className="px-4 py-3.5"><p style={U} className={`text-[13px] ${txtMain}`}>{fmtDT(o.montant_ttc)}</p></td>
+                        <td className={`px-4 py-3.5 text-[12px] font-medium ${txtMut}`}>{new Date(o.date_commande).toLocaleDateString("fr-FR")}</td>
                         <td className="px-4 py-3.5">
                           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${dark ? st.dark : st.light}`}>
                             <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: st.dot }} />
@@ -963,8 +967,7 @@ export default function PurchasesPage() {
                             )}
                             {!actions.hasAnyAction && !["recue","annulee","refusee"].includes(o.statut) && (
                               <div className={`flex items-center gap-1 text-[11px] font-medium ${txtMut}`}>
-                                <ArrowRight size={10} />
-                                <span>Fournisseur</span>
+                                <ArrowRight size={10} /><span>Fournisseur</span>
                               </div>
                             )}
                           </div>

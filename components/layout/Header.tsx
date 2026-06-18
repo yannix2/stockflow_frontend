@@ -8,47 +8,33 @@ import { useCurrentUser } from "@/hooks/useAuth";
 import { Logo } from "@/components/layout/logo";
 
 const pages: Record<string, { title: string; sub: string; crumbs?: string[] }> = {
-  "/dashboard":                        { title: "Dashboard",      sub: "Vue d'ensemble de votre gestion de stock" },
-  "/dashboard/warehouses":             { title: "Entrepôts",      sub: "Gestion des entrepôts",        crumbs: ["Logistique"] },
-  "/dashboard/stock":                  { title: "Stock",          sub: "Suivi des niveaux de stock",   crumbs: ["Logistique"] },
-  "/dashboard/transfers":              { title: "Transferts",     sub: "Transferts internes",          crumbs: ["Logistique"] },
-
-  // Achats (Commandes)
-  "/dashboard/purchases":              { title: "Commandes",      sub: "Commandes fournisseurs",       crumbs: ["Achats"] },
-  "/dashboard/purchases/commandein":  { title: "Commandes",      sub: "Commandes clients",        crumbs: ["Achats"] },
-  "/dashboard/purchases/commandeout": { title: "Commandes",      sub: "Commandes fournisseurs",         crumbs: ["Achats"] },
-
-  // Réceptions
-  "/dashboard/purchases/receptions":   { title: "Réceptions",     sub: "Réceptions et achats",         crumbs: ["Achats"] },
-
-  // Fournisseurs
-  "/dashboard/purchases/fournisseurs": { title: "Fournisseurs",   sub: "Gestion des fournisseurs",     crumbs: ["Achats"] },
-
-  //ventes
-  "/dashboard/sales": {title: "Ventes", sub:"Gestion des ventes", crumbs: ["Ventes"]},
-  // Paiements (corrigé : routes réelles)
-  "/dashboard/paiements":             { title: "Paiements",      sub: "Suivi des paiements",          crumbs: ["Achats"] },
-  "/dashboard/paiements/paiementsin":  { title: "Paiements",    sub: "Paiements clients",            crumbs: ["Achats"] },
-  "/dashboard/paiements/paiementsout": { title: "Paiements",    sub: "Paiements fournisseurs",      crumbs: ["Achats"] },
-
-  // Livraisons
-  "/dashboard/purchases/livraisons":   { title: "Livraisons",     sub: "Suivi des livraisons",         crumbs: ["Achats"] },
-
-  "/dashboard/reports":                { title: "BI & Analytics", sub: "Rapports et tableaux de bord", crumbs: ["Rapports"] },
+  "/dashboard":                        { title: "Dashboard",             sub: "Vue d'ensemble de votre gestion de stock"                   },
+  "/dashboard/warehouses":             { title: "Entrepôts",             sub: "Gestion des entrepôts",           crumbs: ["Opérations"]   },
+  "/dashboard/stock":                  { title: "Stock",                 sub: "Suivi des niveaux de stock",      crumbs: ["Opérations"]   },
+  "/dashboard/transfers":              { title: "Transferts",            sub: "Transferts internes",             crumbs: ["Opérations"]   },
+  "/dashboard/sales":                  { title: "Ventes",                sub: "Gestion des ventes",              crumbs: ["Ventes"]       },
+  "/dashboard/paiements/paiementsin":  { title: "Paiements clients",     sub: "Paiements reçus des clients",     crumbs: ["Ventes"]       },
+  "/dashboard/purchases/fournisseurs": { title: "Fournisseurs",          sub: "Gestion des fournisseurs",        crumbs: ["Achats"]       },
+  "/dashboard/purchases":              { title: "Commandes",             sub: "Commandes fournisseurs",          crumbs: ["Achats"]       },
+  "/dashboard/purchases/receptions":   { title: "Réceptions",            sub: "Réceptions et achats",            crumbs: ["Achats"]       },
+  "/dashboard/purchases/livraisons":   { title: "Livraisons",            sub: "Suivi des livraisons",            crumbs: ["Achats"]       },
+  "/dashboard/paiements/paiementsout": { title: "Paiements fournisseurs",sub: "Paiements vers fournisseurs",     crumbs: ["Achats"]       },
+  "/dashboard/reports":                { title: "BI & Analytics",        sub: "Rapports et tableaux de bord",    crumbs: ["Rapports"]     },
 };
 
-
 const SUGGESTIONS = [
-  { label: "Dashboard",      href: "/dashboard",                        icon: "📊", category: "Page"     },
-  { label: "Entrepôts",      href: "/dashboard/warehouses",             icon: "🏭", category: "Page"     },
-  { label: "Stock",          href: "/dashboard/stock",                  icon: "📦", category: "Page"     },
-  { label: "Transferts",     href: "/dashboard/transfers",              icon: "🔄", category: "Page"     },
-  { label: "Commandes",      href: "/dashboard/purchases",              icon: "🛒", category: "Achats"   },
-  { label: "Réceptions",     href: "/dashboard/purchases/receptions",   icon: "📋", category: "Achats"   },
-  { label: "Fournisseurs",   href: "/dashboard/purchases/fournisseurs", icon: "👥", category: "Achats"   },
-  { label: "Paiements",      href: "/dashboard/purchases/paiements",    icon: "💳", category: "Achats"   },
-  { label: "Livraisons",     href: "/dashboard/purchases/livraisons",   icon: "🚚", category: "Achats"   },
-  { label: "BI & Analytics", href: "/dashboard/reports",                icon: "📈", category: "Rapports" },
+  { label: "Dashboard",              href: "/dashboard",                        icon: "📊", category: "Opérations" },
+  { label: "Entrepôts",              href: "/dashboard/warehouses",             icon: "🏭", category: "Opérations" },
+  { label: "Stock",                  href: "/dashboard/stock",                  icon: "📦", category: "Opérations" },
+  { label: "Transferts",             href: "/dashboard/transfers",              icon: "🔄", category: "Opérations" },
+  { label: "Ventes",                 href: "/dashboard/sales",                  icon: "🛍️", category: "Ventes"     },
+  { label: "Paiements clients",      href: "/dashboard/paiements/paiementsin",  icon: "💳", category: "Ventes"     },
+  { label: "Fournisseurs",           href: "/dashboard/purchases/fournisseurs", icon: "👥", category: "Achats"     },
+  { label: "Commandes",              href: "/dashboard/purchases",              icon: "🛒", category: "Achats"     },
+  { label: "Réceptions",             href: "/dashboard/purchases/receptions",   icon: "📋", category: "Achats"     },
+  { label: "Livraisons",             href: "/dashboard/purchases/livraisons",   icon: "🚚", category: "Achats"     },
+  { label: "Paiements fournisseurs", href: "/dashboard/paiements/paiementsout", icon: "💸", category: "Achats"     },
+  { label: "BI & Analytics",         href: "/dashboard/reports",                icon: "📈", category: "Rapports"   },
 ];
 
 interface HeaderProps {
@@ -112,51 +98,34 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
     setSearch(""); setFocus(false); inputRef.current?.blur();
   };
 
-  /* ── tokens — assortis au Sidebar ── */
-  const headerBg  = dark
-    ? "bg-[#0B0B0B] border-b border-white/[0.05]"
-    : "bg-[#FCFCFC] border-b border-black/[0.06]";
-
-  // Texte : noir en light, blanc en dark — jamais gris
+  const headerBg  = dark ? "bg-[#0B0B0B] border-b border-white/[0.05]"   : "bg-[#FCFCFC] border-b border-black/[0.06]";
   const titleCls  = dark ? "text-white"  : "text-[#111]";
   const subCls    = dark ? "text-white"  : "text-[#111]";
   const crumbsCls = dark ? "text-white"  : "text-[#111]";
   const iconDim   = dark ? "text-white"  : "text-[#111]";
-
-  const divHr    = dark ? "border-white/[0.07]" : "border-black/[0.06]";
-  const dropBg   = dark
+  const divHr     = dark ? "border-white/[0.07]" : "border-black/[0.06]";
+  const dropBg    = dark
     ? "bg-[#111] border border-white/[0.10] shadow-[0_20px_60px_rgba(0,0,0,0.6)]"
     : "bg-[#FCFCFC] border border-black/[0.08] shadow-[0_20px_60px_rgba(0,0,0,0.12)]";
-  const itemHov  = dark ? "hover:bg-white/[0.05]" : "hover:bg-[#FFFDF0]";
-  const catCls   = dark ? "text-white"  : "text-[#111]";
+  const itemHov   = dark ? "hover:bg-white/[0.05]" : "hover:bg-[#FFFDF0]";
+  const catCls    = dark ? "text-white"  : "text-[#111]";
 
-  // Glow jaune flou (même logique que Sidebar)
   const glowStyle: React.CSSProperties = {
-    position:      "absolute",
-    top:           "50%",
-    right:         320,
-    transform:     "translateY(-50%)",
-    width:         200,
-    height:        60,
-    borderRadius:  "50%",
-    background:    dark
+    position: "absolute", top: "50%", right: 320,
+    transform: "translateY(-50%)", width: 200, height: 60,
+    borderRadius: "50%",
+    background: dark
       ? "radial-gradient(ellipse at center, rgba(255,247,46,0.10) 0%, rgba(222,174,41,0.05) 55%, transparent 75%)"
       : "radial-gradient(ellipse at center, rgba(255,247,46,0.18) 0%, rgba(222,174,41,0.08) 55%, transparent 75%)",
-    filter:        "blur(16px)",
-    pointerEvents: "none",
-    zIndex:        0,
+    filter: "blur(16px)", pointerEvents: "none", zIndex: 0,
   };
 
   return (
     <header className={`relative flex items-center gap-5 px-6 py-3 ${headerBg}`}>
-
-      {/* Glow logo */}
       <div style={glowStyle} />
 
-      {/* ── Logo + Title ── */}
+      {/* Title */}
       <div className="relative z-10 flex items-center gap-4 min-w-0">
-        
-
         <div className="min-w-0">
           {page.crumbs && (
             <div className="flex items-center gap-1 mb-0.5">
@@ -175,7 +144,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
 
       <div className="flex-1" />
 
-      {/* ── Search ── */}
+      {/* Search */}
       <div className="relative z-10 flex-shrink-0">
         <motion.div
           animate={{ width: focus ? 360 : 260 }}
@@ -208,17 +177,14 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
           <AnimatePresence mode="wait">
             {search ? (
               <motion.button key="clear"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.6 }}
+                initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }}
                 transition={{ duration: 0.1 }}
                 onClick={() => { setSearch(""); inputRef.current?.focus(); }}
                 className={`absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black transition-colors ${
                   dark ? "bg-white/20 text-white hover:bg-white/30" : "bg-black/10 text-[#111] hover:bg-black/20"
                 }`}>✕</motion.button>
             ) : (
-              <motion.div key="kbd"
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              <motion.div key="kbd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
                 <kbd className={`text-[10px] font-mono px-1.5 py-0.5 rounded-md border ${
                   dark ? "bg-[#2a2a2a] border-white/20 text-white" : "bg-[#f5f5f5] border-black/15 text-[#111]"
@@ -228,7 +194,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
           </AnimatePresence>
         </motion.div>
 
-        {/* ── Dropdown ── */}
+        {/* Dropdown */}
         <AnimatePresence>
           {showDrop && (
             <motion.div
@@ -238,19 +204,15 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
               transition={{ duration: 0.15 }}
               className={`absolute top-full left-0 right-0 mt-2 rounded-2xl overflow-hidden z-50 ${dropBg}`}
             >
-              {/* Header dropdown */}
               <div className={`px-4 py-2.5 border-b flex items-center justify-between ${divHr}`}>
                 <p className={`text-[10px] font-bold uppercase tracking-[0.12em] ${catCls}`}>
-                  {search
-                    ? `${filtered.length} résultat${filtered.length > 1 ? "s" : ""}`
-                    : "Navigation rapide"}
+                  {search ? `${filtered.length} résultat${filtered.length > 1 ? "s" : ""}` : "Navigation rapide"}
                 </p>
                 <kbd className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
                   dark ? "bg-[#252525] border-white/15 text-white" : "bg-[#f5f5f5] border-black/10 text-[#111]"
                 }`}>Esc</kbd>
               </div>
 
-              {/* Items */}
               <div className="py-1.5 max-h-[320px] overflow-y-auto">
                 {filtered.length === 0 ? (
                   <div className={`px-4 py-6 text-center text-[12px] ${catCls}`}>
@@ -261,9 +223,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                     onMouseDown={() => handleSelect(item.href)}
                     onMouseEnter={() => setActiveIdx(idx)}
                     className={`w-full flex items-center gap-3 px-4 py-2.5 text-left transition-all ${
-                      idx === activeIdx
-                        ? dark ? "bg-[#FFD600]/10" : "bg-[#FFD600]/10"
-                        : itemHov
+                      idx === activeIdx ? dark ? "bg-[#FFD600]/10" : "bg-[#FFD600]/10" : itemHov
                     }`}
                   >
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-[14px] flex-shrink-0 transition-colors ${
@@ -281,8 +241,7 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                                 ? <mark key={i} className="bg-[#FFD600]/25 text-[#FFD600] rounded px-0.5 not-italic font-bold">{part}</mark>
                                 : part
                             )
-                          : item.label
-                        }
+                          : item.label}
                       </p>
                       <p className={`text-[10px] mt-0.5 font-medium ${catCls}`}>{item.category}</p>
                     </div>
@@ -293,7 +252,6 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
                 ))}
               </div>
 
-              {/* Footer dropdown */}
               <div className={`px-4 py-2 border-t flex items-center gap-4 ${divHr}`}>
                 {[["↑↓","naviguer"],["↵","ouvrir"],["/","rechercher"]].map(([key, label]) => (
                   <span key={key} className={`flex items-center gap-1.5 text-[10px] font-medium ${catCls}`}>
@@ -309,16 +267,13 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
         </AnimatePresence>
       </div>
 
-      {/* ── Actions ── */}
+      {/* Actions */}
       <div className="relative z-10 flex items-center gap-2">
-        {/* Toggle thème — même style que Sidebar */}
         <button
           onClick={onToggle}
           title="Changer le thème"
           className={`w-9 h-9 rounded-xl flex items-center justify-center transition-all duration-200 ${
-            dark
-              ? "bg-[#FFD600] hover:bg-yellow-300"
-              : "bg-[#111] hover:bg-[#333]"
+            dark ? "bg-[#FFD600] hover:bg-yellow-300" : "bg-[#111] hover:bg-[#333]"
           }`}
         >
           {dark
@@ -327,10 +282,8 @@ export default function Header({ dark = false, onToggle }: HeaderProps) {
           }
         </button>
 
-        {/* Séparateur */}
         <div className={`w-px h-6 ${dark ? "bg-white/[0.07]" : "bg-black/[0.07]"}`} />
 
-        {/* User chip */}
         <div className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors ${
           dark ? "hover:bg-white/[0.05]" : "hover:bg-black/[0.03]"
         }`}>

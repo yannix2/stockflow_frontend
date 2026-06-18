@@ -29,16 +29,12 @@ export function useTransferDetail(id: number) {
 export function useCreateTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: {
-      destination_warehouse: number;
-      note?: string;
-      lines: { produit: number; quantity: number }[];
-    }) => {
+    mutationFn: async (data: any) => {
       const res = await api.post("/api/internal-transfers/", data);
       return res.data;
     },
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["transfers"] }),
+      queryClient.invalidateQueries({ queryKey: ["transfers"], exact: false }), // 👈 exact: false
   });
 }
 
@@ -93,11 +89,14 @@ export function useAvailableProducts(warehouseId?: number) {
   return useQuery({
     queryKey: ["available-products", warehouseId],
     queryFn: async () => {
-      const url = warehouseId
-        ? `/api/internal-transfers/produits-disponibles/?warehouse=${warehouseId}`
-        : "/api/internal-transfers/produits-disponibles/";
-      const res = await api.get(url);
-      return Array.isArray(res.data) ? res.data : res.data.results ?? [];
+      const res = await api.get(
+        `/api/internal-transfers/produits-disponibles/?warehouse=${warehouseId}`
+      );
+      // L'API retourne { warehouse_id, warehouse_nom, nb_produits, produits: [...] }
+      if (Array.isArray(res.data)) return res.data;
+      if (res.data?.produits) return res.data.produits;
+      return res.data?.results ?? [];
     },
+    enabled: !!warehouseId, // 👈 n'appelle l'API que si warehouseId est défini
   });
 }

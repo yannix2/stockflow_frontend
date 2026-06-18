@@ -7,8 +7,10 @@ import { Eye, EyeOff, AlertCircle, ArrowRight } from "lucide-react";
 import api from "@/lib/api";
 import { ENDPOINTS } from "@/lib/endpoints";
 import { Logo } from "@/components/layout/logo";
+import { useDarkMode } from "@/hooks/useDarkMode";
 
 export default function LoginPage() {
+  const dark = useDarkMode();
   const queryClient               = useQueryClient();
   const [form, setForm]           = useState({ identifier: "", password: "" });
   const [showPass, setShowPass]   = useState(false);
@@ -25,7 +27,7 @@ export default function LoginPage() {
       if      (role === "FOURNISSEUR") window.location.href = "/fournisseur/fournisseur";
       else if (role === "CLIENT")      window.location.href = "/client/client";
       else if (role === "LIVREUR")     window.location.href = "/livreur";
-      else                             window.location.href = "/dashboard/warehouses";
+      else                             window.location.href = "/dashboard";
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
       setError(msg || "Identifiants incorrects.");
@@ -48,14 +50,9 @@ export default function LoginPage() {
         <div className="absolute bottom-[-80px] right-[-80px] w-[400px] h-[400px] rounded-full"
           style={{ background: "radial-gradient(circle,rgba(255,214,0,0.06) 0%,transparent 70%)" }} />
 
-        {/* logo */}
+        {/* logo (same as Sidebar) */}
         <div className="relative flex items-center gap-3">
-          <div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center">
-            <span className="text-black font-black text-[15px]">S</span>
-          </div>
-          <span className="text-white font-black text-[20px] tracking-tight">
-            Stock<span className="text-[#FFD600]">Flow</span>
-          </span>
+          <Logo width={130} height={20} animated={false} dark />
         </div>
 
         {/* center content */}
@@ -89,14 +86,9 @@ export default function LoginPage() {
           transition={{ duration: 0.4, ease: [0.4, 0, 0.2, 1] }}
           className="w-full max-w-[400px]"
         >
-          {/* mobile logo */}
+          {/* mobile logo (same as Sidebar) */}
           <div className="flex items-center gap-2.5 mb-10 lg:hidden">
-            <div className="w-9 h-9 bg-[#FFD600] rounded-xl flex items-center justify-center">
-              <span className="text-black font-black text-sm">S</span>
-            </div>
-            <span className="font-black text-[18px] text-[#111] tracking-tight">
-              Stock<span className="text-[#FFD600]">Flow</span>
-            </span>
+            <Logo width={110} height={18} animated={false} dark />
           </div>
 
           {/* heading */}

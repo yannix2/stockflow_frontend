@@ -32,6 +32,13 @@ export interface Warehouse {
   telephone?: string;
   email?: string;
   date_ouverture?: string;
+
+  // Champs optionnels utilisés par certains composants UI
+  name?: string;
+  location?: string;
+  current_stock?: number;
+  capacity?: number;
+  staff_count?: number;
 }
 
 // Utilisé dans le détail /api/warehouses/{id}/

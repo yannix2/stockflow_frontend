@@ -9,7 +9,7 @@ import {
   useTransfers, useCreateTransfer, useCancelTransfer,
   useAvailableProducts, useNotifications,
 } from "@/hooks/useTransfers";
-import { useWarehouses } from "@/hooks/useWarehouses";
+import { useWarehouses, useAllActiveWarehouses } from "@/hooks/useWarehouses";
 import { useCurrentUser } from "@/hooks/useAuth";
 import {
   ArrowLeftRight, Plus, X, Search,
@@ -104,7 +104,7 @@ function MHead({ title, sub, icon, onClose, dark }: {
         {icon}
         <div>
           <p style={U} className={`text-[15px] ${dark ? "text-white" : "text-[#111]"}`}>{title}</p>
-          {sub && <p className={`text-[11px] mt-0.5 font-medium ${dark ? "text-white" : "text-[#111]"}`}>{sub}</p>}
+          {sub && <p className={`text-[11px] mt-0.5 font-medium ${dark ? "text-white/50" : "text-[#111]/40"}`}>{sub}</p>}
         </div>
       </div>
       <button onClick={onClose}
@@ -136,25 +136,108 @@ function CancelBtn({ onClick, dark }: { onClick: () => void; dark: boolean }) {
   );
 }
 
+/* ─── ProductPicker ─── */
+function ProductPicker({ products, value, onChange, dark }: {
+  products: any[]; value: number; onChange: (id: number) => void; dark: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const txtMut = dark ? "text-white/50" : "text-[#111]/50";
+
+  const filtered = (products ?? []).filter((p: any) => {
+    const q = search.toLowerCase();
+    return !q || p.produit_nom.toLowerCase().includes(q) || (p.reference ?? "").toLowerCase().includes(q);
+  });
+
+  const selected = (products ?? []).find((p: any) => p.produit_id === value);
+
+  return (
+    <div className={`rounded-xl border overflow-hidden ${dark ? "border-white/[0.07]" : "border-black/[0.07]"}`}>
+      <div className={`flex items-center gap-2 px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#111]" : "border-black/[0.07] bg-[#f8f8f8]"}`}>
+        <Search size={12} className={txtMut} />
+        <input
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          placeholder="Rechercher un produit..."
+          className={`flex-1 text-[12px] bg-transparent focus:outline-none ${dark ? "text-white placeholder:text-white/40" : "text-[#111] placeholder:text-[#111]/40"}`}
+        />
+        {search && (
+          <button onClick={() => setSearch("")} className={txtMut}>
+            <X size={11} />
+          </button>
+        )}
+      </div>
+      {selected && (
+        <div className={`flex items-center justify-between px-3 py-2 border-b ${dark ? "border-white/[0.07] bg-[#FFD600]/8" : "border-black/[0.07] bg-yellow-50"}`}>
+          <div className="flex-1 min-w-0">
+            <p className={`text-[11px] font-bold truncate ${dark ? "text-white" : "text-[#111]"}`}>✓ {selected.produit_nom}</p>
+            <p className={`text-[10px] ${txtMut}`}>{selected.reference} · dispo: {selected.available}</p>
+          </div>
+          <button onClick={() => onChange(0)} className={`ml-2 flex-shrink-0 ${txtMut} hover:text-[#E24B4A]`}>
+            <X size={11} />
+          </button>
+        </div>
+      )}
+      <div className="max-h-32 overflow-y-auto">
+        {filtered.length === 0 ? (
+          <div className={`px-3 py-4 text-center text-[12px] font-medium ${txtMut}`}>
+            {search ? "Aucun résultat" : "Aucun produit disponible"}
+          </div>
+        ) : (
+          filtered.map((p: any) => (
+            <div key={p.produit_id}
+              onClick={() => onChange(p.produit_id)}
+              className={`flex items-center justify-between px-3 py-2.5 cursor-pointer transition-colors border-b last:border-0 ${dark ? "border-white/[0.05]" : "border-black/[0.04]"} ${
+                value === p.produit_id
+                  ? dark ? "bg-[#FFD600]/10" : "bg-yellow-50"
+                  : dark ? "hover:bg-white/[0.04]" : "hover:bg-black/[0.025]"
+              }`}>
+              <div className="flex-1 min-w-0">
+                <p className={`text-[12px] font-semibold truncate ${dark ? "text-white" : "text-[#111]"}`}>{p.produit_nom}</p>
+                <p className={`text-[10px] font-medium ${txtMut}`}>{p.reference} · dispo: {p.available}</p>
+              </div>
+              {value === p.produit_id && (
+                <div className="w-4 h-4 rounded-full bg-[#FFD600] flex items-center justify-center flex-shrink-0 ml-2">
+                  <span className="text-black text-[9px] font-black">✓</span>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ─── CreateTransferDialog ─── */
 function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: boolean }) {
-  const createTransfer        = useCreateTransfer();
-  const { data: warehouses }  = useWarehouses();
-  const { data: currentUser } = useCurrentUser();
+  const createTransfer          = useCreateTransfer();
+  const { data: warehouses }    = useWarehouses();
+  const { data: allWarehouses } = useAllActiveWarehouses();
+  const { data: currentUser }   = useCurrentUser();
 
-  const isSuperuser = (currentUser as any)?.is_superuser ?? false;
+  const role            = (currentUser as any)?.role ?? "";
+  const userWarehouseId = String((currentUser as any)?.warehouse_id ?? "");
 
-  const [sourceId, setSourceId]           = useState("");
+  const isFixedSource = ["GERANT", "RESPONSABLE_DEPOT", "STOCK_MANAGER"].includes(role);
+  const isCEO         = role === "COMPANY_CEO" || (currentUser as any)?.is_superuser;
+
+  const [sourceId, setSourceId] = useState(
+    isFixedSource && userWarehouseId ? userWarehouseId : ""
+  );
   const [destinationId, setDestinationId] = useState("");
   const [note, setNote]   = useState("");
   const [lines, setLines] = useState<{ produit: number; quantity: number }[]>([{ produit: 0, quantity: 1 }]);
   const [error, setError] = useState("");
 
   const { data: products } = useAvailableProducts(
-    isSuperuser ? (sourceId ? Number(sourceId) : undefined) : undefined
+    destinationId ? Number(destinationId) : undefined
   );
 
-  const productsReady = isSuperuser ? !!sourceId : true;
+  const productsReady = !!destinationId;
+
+  const sourceWarehouseName = (warehouses ?? []).find(
+    (w: any) => String(w.id) === userWarehouseId
+  )?.nom ?? "Mon entrepôt";
 
   function addLine() { setLines(p => [...p, { produit: 0, quantity: 1 }]); }
   function removeLine(i: number) { setLines(p => p.filter((_, idx) => idx !== i)); }
@@ -163,12 +246,17 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
   }
 
   async function handleSubmit() {
-    if (isSuperuser && !sourceId)                        { setError("Sélectionnez un entrepôt source.");               return; }
-    if (!destinationId)                                  { setError("Sélectionnez un entrepôt destination.");          return; }
-    if (isSuperuser && sourceId === destinationId)       { setError("Source et destination doivent être différents."); return; }
+    if (!sourceId)                                       { setError("Entrepôt source introuvable.");                   return; }
+    if (!destinationId)                                  { setError("Sélectionnez un entrepôt donneur.");              return; }
+    if (sourceId === destinationId)                      { setError("Source et destination doivent être différents."); return; }
     if (lines.some(l => !l.produit || l.quantity <= 0)) { setError("Remplissez tous les produits et quantités.");     return; }
     try {
-      await createTransfer.mutateAsync({ destination_warehouse: Number(destinationId), note, lines });
+      await createTransfer.mutateAsync({
+        source_warehouse:      Number(sourceId),
+        destination_warehouse: Number(destinationId),
+        note,
+        lines,
+      } as any);
       onClose();
     } catch (err: any) {
       const msg = err?.response?.data;
@@ -176,40 +264,58 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
     }
   }
 
+  const txtMut = dark ? "text-white/50" : "text-[#111]/50";
+
   return (
     <Modal onClose={onClose} dark={dark} wide>
       <MHead
-        title="Demander un transfert" sub="Demander des produits depuis un autre entrepôt"
+        title="Demander un transfert"
+        sub="Sélectionnez l'entrepôt qui va vous envoyer les produits"
         icon={<div className="w-10 h-10 bg-[#FFD600] rounded-xl flex items-center justify-center"><ArrowLeftRight size={18} className="text-black" /></div>}
         onClose={onClose} dark={dark}
       />
       <div className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
 
-        {isSuperuser && (
-          <div>
-            <Lbl dark={dark}>Entrepôt source <span className="text-[#E24B4A]">*</span></Lbl>
+        {/* Source */}
+        <div>
+          <Lbl dark={dark}>Mon entrepôt (demandeur / receveur)</Lbl>
+          {isFixedSource ? (
+            <div className={`flex items-center gap-3 px-4 py-3 rounded-xl border ${dark ? "bg-white/[0.04] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
+              <div className="w-2 h-2 rounded-full bg-[#FFD600] flex-shrink-0" />
+              <p style={U} className={`text-[13px] flex-1 ${dark ? "text-white" : "text-[#111]"}`}>
+                {sourceWarehouseName}
+              </p>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold flex-shrink-0 ${dark ? "bg-[#FFD600]/12 text-[#c49a00]" : "bg-yellow-100 text-yellow-700"}`}>
+                Receveur
+              </span>
+            </div>
+          ) : (
             <div className="relative">
               <select value={sourceId}
-                onChange={e => { setSourceId(e.target.value); setLines([{ produit: 0, quantity: 1 }]); }}
+                onChange={e => { setSourceId(e.target.value); setError(""); }}
                 className={`${inpCls(dark)} appearance-none pr-8`}>
-                <option value="">Sélectionner...</option>
-                {(warehouses ?? []).map((w: any) => (
-                  <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
-                ))}
+                <option value="">Sélectionner mon entrepôt...</option>
+                {(allWarehouses ?? [])
+                  .filter((w: any) => String(w.id) !== destinationId)
+                  .map((w: any) => (
+                    <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
+                  ))}
               </select>
               <ChevronDown size={13} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
+        {/* Destination */}
         <div>
-          <Lbl dark={dark}>Entrepôt destination <span className="text-[#E24B4A]">*</span></Lbl>
+          <Lbl dark={dark}>Entrepôt donneur <span className="text-[#E24B4A]">*</span></Lbl>
           <div className="relative">
-            <select value={destinationId} onChange={e => setDestinationId(e.target.value)}
+            <select value={destinationId}
+              onChange={e => { setDestinationId(e.target.value); setLines([{ produit: 0, quantity: 1 }]); setError(""); }}
               className={`${inpCls(dark)} appearance-none pr-8`}>
-              <option value="">Sélectionner...</option>
-              {(warehouses ?? [])
-                .filter((w: any) => !isSuperuser || String(w.id) !== sourceId)
+              <option value="">Sélectionner l'entrepôt donneur...</option>
+              {(allWarehouses ?? [])
+                .filter((w: any) => String(w.id) !== sourceId)
                 .map((w: any) => (
                   <option key={String(w.id)} value={String(w.id)}>{w.nom} — {w.adresse?.ville}</option>
                 ))}
@@ -218,11 +324,13 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
           </div>
         </div>
 
+        {/* Note */}
         <div>
           <Lbl dark={dark}>Note</Lbl>
           <input value={note} onChange={e => setNote(e.target.value)} placeholder="Note optionnelle..." className={inpCls(dark)} />
         </div>
 
+        {/* Produits */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <Lbl dark={dark}>Produits <span className="text-[#E24B4A]">*</span></Lbl>
@@ -231,40 +339,47 @@ function CreateTransferDialog({ onClose, dark }: { onClose: () => void; dark: bo
               <Plus size={11} />Ajouter ligne
             </button>
           </div>
+
           {!productsReady ? (
             <div className={`p-3.5 rounded-xl border text-[12px] font-medium ${
               dark ? "bg-[#FFD600]/6 border-[#FFD600]/15 text-[#c49a00]" : "bg-yellow-50 border-yellow-100 text-yellow-700"
             }`}>
-              ⚠️ Sélectionnez d'abord un entrepôt source pour voir les produits disponibles.
+              ⚠️ Sélectionnez d'abord l'entrepôt donneur pour voir ses produits disponibles.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-3">
               {lines.map((line, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2">
-                  <div className="relative flex-1">
-                    <select value={line.produit || ""} onChange={e => updateLine(i, "produit", Number(e.target.value))}
-                      className={`${inpCls(dark)} appearance-none pr-8`}>
-                      <option value="">Produit...</option>
-                      {(products ?? []).map((p: any) => (
-                        <option key={p.produit_id} value={p.produit_id}>
-                          {p.produit_nom} — {p.reference} (dispo: {p.available})
-                        </option>
-                      ))}
-                    </select>
-                    <ChevronDown size={12} className={`absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none ${dark ? "text-white" : "text-[#111]"}`} />
+                <motion.div key={i} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+                  className={`p-3 rounded-xl border ${dark ? "bg-white/[0.03] border-white/[0.07]" : "bg-[#f8f8f8] border-black/[0.07]"}`}>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className={`text-[10px] font-bold uppercase tracking-wider ${txtMut}`}>Ligne #{i + 1}</p>
+                    {lines.length > 1 && (
+                      <button onClick={() => removeLine(i)}
+                        className="w-6 h-6 rounded-lg flex items-center justify-center hover:bg-[#E24B4A]/10 transition-colors">
+                        <X size={11} className="text-[#E24B4A]" />
+                      </button>
+                    )}
                   </div>
-                  <input type="number" min={1} value={line.quantity}
-                    onChange={e => updateLine(i, "quantity", Number(e.target.value))}
-                    className={`w-20 px-3 py-3 text-[13px] rounded-xl border focus:outline-none transition-colors text-center ${
-                      dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
-                           : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
-                    }`} />
-                  {lines.length > 1 && (
-                    <button onClick={() => removeLine(i)}
-                      className="w-9 h-9 rounded-xl border border-[#E24B4A]/20 flex items-center justify-center hover:bg-[#E24B4A]/10 transition-colors flex-shrink-0">
-                      <X size={13} className="text-[#E24B4A]" />
-                    </button>
-                  )}
+                  <ProductPicker
+                    products={products ?? []}
+                    value={line.produit}
+                    onChange={id => updateLine(i, "produit", id)}
+                    dark={dark}
+                  />
+                  <div className="mt-2 flex items-center gap-2">
+                    <p className={`text-[11px] font-semibold flex-shrink-0 ${dark ? "text-white" : "text-[#111]"}`}>Quantité :</p>
+                    <input type="number" min={1} value={line.quantity}
+                      onChange={e => updateLine(i, "quantity", Number(e.target.value))}
+                      className={`w-24 px-3 py-2 text-[13px] rounded-xl border focus:outline-none transition-colors text-center font-bold ${
+                        dark ? "bg-[#111] border-white/[0.07] text-white focus:border-[#FFD600]/40"
+                             : "bg-white border-black/[0.07] text-[#111] focus:border-[#FFD600]/60"
+                      }`} />
+                    {line.produit !== 0 && (
+                      <p className={`text-[11px] font-medium ${txtMut}`}>
+                        dispo: {(products ?? []).find((p: any) => p.produit_id === line.produit)?.available ?? "—"}
+                      </p>
+                    )}
+                  </div>
                 </motion.div>
               ))}
             </div>
@@ -302,7 +417,7 @@ function RecentNotificationsBanner({ notifications, dark, onViewAll }: {
 
   const pendingCount = notifications.filter(n => n.decision === "pending").length;
   const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut  = dark ? "text-white" : "text-[#111]";
+  const txtMut  = dark ? "text-white/50" : "text-[#111]/50";
   const divider = dark ? "border-white/[0.06]" : "border-black/[0.06]";
   const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
 
@@ -350,7 +465,7 @@ function RecentNotificationsBanner({ notifications, dark, onViewAll }: {
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
                 <span style={U} className={`text-[11px] font-mono ${txtMain}`}>{n.transfer_reference}</span>
-                <span className={`text-[10px] ${txtMut}`}>·</span>
+                <span className={`text-[11px] ${txtMut}`}>·</span>
                 <span className={`text-[11px] font-semibold truncate ${txtMain}`}>{n.source_warehouse_nom}</span>
                 <ArrowRight size={10} className="text-[#c49a00] flex-shrink-0" />
                 <span className={`text-[11px] font-semibold truncate ${txtMain}`}>{n.destination_warehouse_nom}</span>
@@ -404,7 +519,7 @@ export default function TransfersPage() {
   const pendingCount = (notifications ?? []).filter((n: any) => n.decision === "pending").length;
 
   const txtMain = dark ? "text-white" : "text-[#111]";
-  const txtMut  = dark ? "text-white" : "text-[#111]";
+  const txtMut  = dark ? "text-white/50" : "text-[#111]/50";
   const cardBg  = dark ? "bg-[#1a1a1a] border border-white/[0.07]" : "bg-white border border-black/[0.07] shadow-sm";
   const divider = dark ? "border-white/[0.07]" : "border-black/[0.07]";
   const rowHov  = dark ? "hover:bg-white/[0.04]" : "hover:bg-[#FFFDF0]";
@@ -412,7 +527,7 @@ export default function TransfersPage() {
 
   const kpis = [
     { label: "Total transferts", value: transfers?.length ?? 0,                                            sub: "tous statuts",          icon: ArrowLeftRight, accent: true,  alert: false },
-    { label: "Terminés",         value: (transfers ?? []).filter((t: any) => t.status === "done").length,  sub: "transferts complétés",  icon: CheckCircle,   accent: false, alert: false },
+    { label: "Terminés",         value: (transfers ?? []).filter((t: any) => t.status === "done").length,  sub: "transferts complétés",  icon: CheckCircle,    accent: false, alert: false },
     { label: "Brouillons",       value: (transfers ?? []).filter((t: any) => t.status === "draft").length, sub: "en attente d'envoi",    icon: ArrowLeftRight, accent: false, alert: false },
     { label: "Notifications",    value: pendingCount,                                                       sub: "en attente de réponse", icon: Bell,           accent: false, alert: pendingCount > 0 },
   ];

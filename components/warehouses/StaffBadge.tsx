@@ -1,21 +1,35 @@
-import { WarehouseUser } from "@/lib/types/warehouse";
+
+
+
+
+type Role = "manager" | "worker";
+
+type WarehouseUser = {
+  user: {
+    username: string;
+    email: string;
+  };
+  role: Role;
+};
 
 interface Props {
   user: WarehouseUser;
 }
 
-const roleStyles = {
+
+const roleStyles: Record<Role, string> = {
   manager: "bg-brand-yellow text-black",
   worker:  "bg-gray-100 text-gray-600",
 };
 
-const roleLabels = {
+const roleLabels: Record<Role, string> = {
   manager: "Gérant",
   worker:  "Ouvrier",
 };
 
 export default function StaffBadge({ user }: Props) {
   const initials = user.user.username.slice(0, 2).toUpperCase();
+
 
   return (
     <div className="flex items-center gap-3 p-3 rounded-xl border border-gray-100 hover:border-brand-yellow hover:bg-yellow-50 transition-all cursor-default">

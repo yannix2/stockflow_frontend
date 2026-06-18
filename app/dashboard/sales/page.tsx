@@ -8,8 +8,10 @@ import { useSales, useCreateSalePayment } from "@/hooks/useSales";
 import {
   Search, ShoppingBag, Clock, TrendingUp, CreditCard,
   Plus, X, SlidersHorizontal, ArrowUpDown, Upload, Image as ImageIcon,
+  ExternalLink,
 } from "lucide-react";
 import AddSaleModal from "./add-sale-modal";
+import { useRouter } from "next/navigation";
 
 const U: React.CSSProperties = {
   fontFamily: "'Syne', 'Space Grotesk', var(--font-sans, system-ui, sans-serif)",
@@ -386,10 +388,18 @@ function CompleterPaiementModal({
 ══════════════════════════════════════════════════════ */
 export default function SalesPage() {
   const dark = useDarkMode();
+
+  // URL Power BI ventes (à remplacer par votre rapport)
+  const POWERBI_SALES_URL = "https://app.powerbi.com/view?r=eyJrIjoiOGQ2NTI0MjMtZTNjMC00ZTgzLTg0Y2QtMjRhMTliOWFiMWQwIiwidCI6ImRiZDY2NjRkLTRlYjktNDZlYi05OWQ4LTVjNDNiYTE1M2M2MSIsImMiOjl9&pageName=627db055207120372490";
+
   const { data: sales = [], isLoading } = useSales({});
 
   const [search,      setSearch]      = useState("");
+
+  const router = useRouter();
+
   const [statut,      setStatut]      = useState("");
+
   const [canal,       setCanal]       = useState("");
   const [modePaie,    setModePaie]    = useState("");
   const [dateDebut,   setDateDebut]   = useState("");
@@ -492,18 +502,28 @@ export default function SalesPage() {
       </AnimatePresence>
 
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <ShoppingBag size={18} className="text-[#FFD600]" />
-            <h1 style={U} className={`text-[22px] ${txtMain}`}>Ventes</h1>
-          </div>
-          <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Gestion des ventes et paiements</p>
-        </div>
+      <div className="flex items-center justify-end flex-wrap gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard/sales/stats")}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl border text-[13px] font-bold transition-colors bg-transparent hover:bg-[#FFD600]/10 border-transparent hover:border-[#FFD600]/40"
+          >
+            <ExternalLink size={15} className={dark ? "text-white" : "text-[#111]"} />
+            Voir stat ventes
+          </button>
+
+
+
+
+
+
+
         <button onClick={() => setIsAddOpen(true)}
           className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FFD600] text-black text-[13px] font-bold hover:bg-yellow-300 transition-colors">
           <Plus size={14} />Nouvelle vente
         </button>
+      </div>
       </div>
 
       {/* KPIs */}

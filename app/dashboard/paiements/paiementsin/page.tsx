@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
@@ -151,6 +153,8 @@ function PaymentDetailDialog({ payment, onClose, dark }: {
 /* ══════════════════════ PAGE PRINCIPALE ══════════════════════ */
 export default function PaiementsClientsPage() {
   const dark = useDarkMode();
+  const router = useRouter();
+
   const { data: payments, isLoading } = usePayments({ type_paiement: "ENTRANT" });
 
   /* ── Filtres ── */
@@ -165,6 +169,14 @@ export default function PaiementsClientsPage() {
   const [sortDir,        setSortDir]        = useState<SortDir>("desc");
   const [showFilters,    setShowFilters]    = useState(false);
   const [viewingPayment, setViewingPayment] = useState<any>(null);
+
+
+  const POWERBI_PAIEMENTS_URL = "https://app.powerbi.com/reportEmbed?reportId=80de5e93-9cac-4b19-8cd2-f2a247204ca5&autoAuth=true&ctid=dbd6664d-4eb9-46eb-99d8-5c43ba153c61&actionBarEnabled=true";
+
+
+
+
+
 
   /* ── Filtrage + tri ── */
   const filtered = useMemo(() => {
@@ -260,14 +272,25 @@ export default function PaiementsClientsPage() {
         document.body
       )}
 
+
+
       {/* ── Header ── */}
-      <div>
-        <div className="flex items-center gap-2">
-          <CreditCard size={18} className="text-[#FFD600]" />
-          <h1 style={U} className={`text-[22px] ${txtMain}`}>Paiements clients</h1>
-        </div>
-        <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Suivi des paiements reçus</p>
-      </div>
+     <div className="w-full flex items-center justify-end">
+  <button
+    onClick={() => router.push("/dashboard/paiements/paiementsin/stats")}
+
+    className="px-5 py-2.5 rounded-xl 
+               bg-gradient-to-r from-[#FFD600] to-[#FFB800]
+               text-black text-[13px] font-bold 
+               hover:scale-[1.02] active:scale-95
+               transition-all duration-200
+               flex items-center gap-2 shadow-sm hover:shadow-md"
+  >
+    <TrendingUp size={16} />
+    Voir stat paiement
+  </button>
+</div>
+
 
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">

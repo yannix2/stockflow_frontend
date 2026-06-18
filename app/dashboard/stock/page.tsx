@@ -10,7 +10,11 @@ import {
   TrendingUp, AlertTriangle, ShieldCheck, Bell,
   Building2, ChevronRight, X, ShoppingCart,
   Package, MapPin, BarChart3, ArrowRight,
+  ExternalLink,
 } from "lucide-react";
+
+// URL Power BI - à remplacer par votre rapport Power BI
+const POWERBI_URL = "https://app.powerbi.com/reportEmbed?reportId=95921972-b5f2-4089-ac53-0eb392b8b958&autoAuth=true&ctid=dbd6664d-4eb9-46eb-99d8-5c43ba153c61";
 
 const U: React.CSSProperties = {
   fontFamily: "var(--font-sans,'Inter',system-ui,sans-serif)",
@@ -115,6 +119,7 @@ function AlertDetailModal({
           >
             <X size={16} />
           </button>
+          
         </div>
 
         {/* Champs */}
@@ -350,6 +355,7 @@ export default function StockPage() {
   const [selectedAlert, setSelectedAlert] = useState<any>(null);
   const alertsRef = useRef<HTMLDivElement>(null);
 
+
   useEffect(() => {
     function h(e: MouseEvent) {
       if (alertsRef.current && !alertsRef.current.contains(e.target as Node))
@@ -398,155 +404,222 @@ export default function StockPage() {
       className="space-y-5"
     >
       {/* ── Header ── */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 style={U} className={`text-[22px] ${txtMain}`}>Stock</h1>
-          <p className={`text-[13px] mt-0.5 font-medium ${txtMut}`}>Vue globale — tous les entrepôts</p>
-        </div>
+     <div className="flex items-center justify-end gap-3">
 
-        {/* ── Bell alertes ── */}
-        <div className="relative" ref={alertsRef}>
-          <button
-            onClick={() => setAlertsOpen(p => !p)}
-            className={`relative flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-[12px] font-semibold transition-all ${
-              alertCount > 0
-                ? dark
-                  ? "border-[#E24B4A]/40 bg-[#E24B4A]/10 text-white hover:bg-[#E24B4A]/15"
-                  : "border-[#E24B4A]/30 bg-[#E24B4A]/[0.07] text-[#E24B4A] hover:bg-[#E24B4A]/[0.12]"
-                : dark
-                  ? "border-white/[0.07] text-white hover:bg-white/[0.07]"
-                  : "border-black/[0.07] text-[#111] hover:bg-black/[0.04]"
+  {/* ── Bell alertes ── */}
+  <div className="relative" ref={alertsRef}>
+    
+    <button
+      onClick={() => setAlertsOpen((p) => !p)}
+      className={`relative flex items-center gap-2.5 h-11 px-5 rounded-2xl border transition-all duration-200 font-semibold text-[13px] shadow-sm ${
+        alertCount > 0
+          ? dark
+            ? "bg-[#E24B4A]/12 border-[#E24B4A]/30 text-white hover:bg-[#E24B4A]/18"
+            : "bg-[#fff5f5] border-[#E24B4A]/20 text-[#E24B4A] hover:bg-[#ffecec]"
+          : dark
+          ? "bg-[#FFD600] border-[#FFD600] text-black hover:bg-[#e6c200]"
+          : "bg-[#FFD600] border-[#FFD600] text-black hover:bg-[#e6c200]"
+      }`}
+      style={{
+        boxShadow:
+          alertCount > 0
+            ? "0 6px 18px rgba(226,75,74,0.12)"
+            : "0 6px 18px rgba(255,214,0,0.18)",
+      }}
+    >
+      {/* Ping */}
+      <span className="relative flex items-center justify-center">
+        {alertCount > 0 && (
+          <span
+            className="absolute inset-0 rounded-full animate-ping bg-[#E24B4A]/40"
+            style={{ animationDuration: "1.8s" }}
+          />
+        )}
+
+        <Bell
+          size={16}
+          className={
+            alertCount > 0
+              ? "text-[#E24B4A]"
+              : "text-black"
+          }
+        />
+      </span>
+
+      {/* Text */}
+      <span className="font-bold">
+        {alertCount > 0
+          ? `${alertCount} Alerte${alertCount > 1 ? "s" : ""}`
+          : "Alertes"}
+      </span>
+
+      {/* Counter */}
+      {alertCount > 0 && (
+        <span
+          className="min-w-[22px] h-[22px] px-1.5 bg-[#E24B4A] text-white text-[10px] font-black rounded-full flex items-center justify-center"
+        >
+          {alertCount > 99 ? "99+" : alertCount}
+        </span>
+      )}
+    </button>
+
+    {/* ── Dropdown ── */}
+    <AnimatePresence>
+      {alertsOpen && (
+        <motion.div
+          initial={{ opacity: 0, y: 6, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 6, scale: 0.97 }}
+          transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          className={`absolute right-0 top-14 w-96 rounded-2xl shadow-2xl z-[999] overflow-hidden border ${
+            dark
+              ? "bg-[#141414] border-white/[0.07]"
+              : "bg-white border-black/[0.07]"
+          }`}
+          style={{
+            boxShadow: "0 20px 60px rgba(0,0,0,0.18)",
+          }}
+        >
+          {/* HEADER */}
+          <div
+            className={`flex items-center justify-between px-4 py-3.5 border-b ${divider} ${
+              dark ? "bg-white/[0.03]" : "bg-[#f8f8f8]"
             }`}
           >
-            <span className="relative flex items-center">
-              {alertCount > 0 && (
-                <span
-                  className="absolute inset-0 rounded-full animate-ping bg-[#E24B4A]/40"
-                  style={{ animationDuration: "1.8s" }}
-                />
-              )}
+            <div className="flex items-center gap-2">
               <Bell
-                size={15}
-                className={alertCount > 0 ? "text-[#E24B4A]" : (dark ? "text-white" : "text-[#111]")}
+                size={13}
+                className={
+                  alertCount > 0
+                    ? "text-[#E24B4A]"
+                    : txtMut
+                }
               />
-            </span>
-            {alertCount > 0 && (
-              <>
-                <span className={`text-[12px] font-black ${dark ? "text-white" : "text-[#E24B4A]"}`}>
-                  {alertCount} alerte{alertCount > 1 ? "s" : ""}
-                </span>
-                <span
-                  className="min-w-[20px] h-[20px] px-1.5 bg-[#E24B4A] text-white text-[10px] font-black rounded-full flex items-center justify-center"
-                  style={{ boxShadow: "0 2px 8px rgba(226,75,74,0.4)" }}
-                >
-                  {alertCount > 99 ? "99+" : alertCount}
-                </span>
-              </>
-            )}
-          </button>
 
-          {/* ── Dropdown — width augmenté à w-96 ── */}
-          <AnimatePresence>
-            {alertsOpen && (
-              <motion.div
-                initial={{ opacity: 0, y: 6, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0,  scale: 1 }}
-                exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-                className={`absolute right-0 top-14 w-96 rounded-2xl shadow-2xl z-[999] overflow-hidden border ${
-                  dark ? "bg-[#141414] border-white/[0.07]" : "bg-white border-black/[0.07]"
-                }`}
-                style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.18)" }}
+              <p
+                style={U}
+                className={`text-[13px] ${txtMain}`}
               >
-                {/* Header dropdown */}
-                <div className={`flex items-center justify-between px-4 py-3.5 border-b ${divider} ${dark ? "bg-white/[0.03]" : "bg-[#f8f8f8]"}`}>
-                  <div className="flex items-center gap-2">
-                    <Bell size={13} className={alertCount > 0 ? "text-[#E24B4A]" : txtMut} />
-                    <p style={U} className={`text-[13px] ${txtMain}`}>Alertes stock</p>
-                  </div>
-                  {alertCount > 0 && (
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20 font-black">
-                      {alertCount}
-                    </span>
-                  )}
-                </div>
+                Alertes stock
+              </p>
+            </div>
 
-                {/* Hint */}
-                {alertCount > 0 && (
-                  <div className={`px-4 py-2 border-b ${divider} ${dark ? "bg-white/[0.02]" : "bg-[#fffbeb]"}`}>
-                    <p className={`text-[10px] font-medium ${dark ? "text-white/40" : "text-[#c49a00]"}`}>
-                      Cliquez sur une alerte pour voir les détails et passer une commande
-                    </p>
-                  </div>
-                )}
-
-                {/* Liste */}
-                <div className="overflow-y-auto" style={{ maxHeight: "360px" }}>
-                  {alertCount === 0 ? (
-                    <div className={`flex flex-col items-center justify-center py-10 gap-2 text-[12px] font-medium ${txtMut}`}>
-                      <ShieldCheck size={22} className="text-[#22c55e]" />
-                      Aucune alerte active
-                    </div>
-                  ) : (
-                    <div className={`divide-y ${dark ? "divide-white/[0.05]" : "divide-black/[0.05]"}`}>
-                      {(alerts ?? []).map((a: any) => {
-                        const isRupture = a.type === "rupture_globale";
-                        const { qty, seuil } = parseAlertMessage(a.message);
-                        return (
-                          <motion.div
-                            key={a.id}
-                            whileHover={{ x: 2 }}
-                            onClick={() => {
-                              setAlertsOpen(false);
-                              setSelectedAlert(a);
-                            }}
-                            className={`px-4 py-3.5 cursor-pointer transition-colors ${
-                              dark ? "hover:bg-white/[0.05]" : "hover:bg-[#fafafa]"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                                isRupture ? "bg-[#E24B4A]/12" : "bg-[#FFD600]/12"
-                              }`}>
-                                <AlertTriangle
-                                  size={14}
-                                  className={isRupture ? "text-[#E24B4A]" : "text-[#c49a00]"}
-                                />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className={`text-[12px] font-bold truncate ${txtMain}`}>{a.produit_nom}</p>
-                                <p className={`text-[10px] font-medium truncate ${txtMut}`}>
-                                  {a.warehouse_nom ?? "Global"}
-                                </p>
-                              </div>
-                              {/* Qty / seuil inline */}
-                              <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                                <span className={`text-[9px] px-2 py-0.5 rounded-full font-black ${
-                                  isRupture
-                                    ? "bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20"
-                                    : "bg-[#FFD600]/15 text-[#c49a00] border border-[#FFD600]/25"
-                                }`}>
-                                  {isRupture ? "Rupture" : "Faible"}
-                                </span>
-                                <span className={`text-[10px] font-semibold ${txtMut}`}>
-                                  {qty} / {seuil}
-                                </span>
-                              </div>
-                              <ChevronRight size={10} className={txtMut} />
-                            </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              </motion.div>
+            {alertCount > 0 && (
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E24B4A]/12 text-[#E24B4A] border border-[#E24B4A]/20 font-black">
+                {alertCount}
+              </span>
             )}
-          </AnimatePresence>
-        </div>
-      </div>
+          </div>
+
+          {/* LISTE */}
+          <div
+            className="overflow-y-auto"
+            style={{ maxHeight: "360px" }}
+          >
+            {alertCount === 0 ? (
+              <div
+                className={`flex flex-col items-center justify-center py-10 gap-2 text-[12px] font-medium ${txtMut}`}
+              >
+                <ShieldCheck
+                  size={22}
+                  className="text-[#22c55e]"
+                />
+                Aucune alerte active
+              </div>
+            ) : (
+              <div
+                className={`divide-y ${
+                  dark
+                    ? "divide-white/[0.05]"
+                    : "divide-black/[0.05]"
+                }`}
+              >
+                {(alerts ?? []).map((a: any) => {
+                  const isRupture =
+                    a.type === "rupture_globale";
+
+                  const { qty, seuil } =
+                    parseAlertMessage(a.message);
+
+                  return (
+                    <motion.div
+                      key={a.id}
+                      whileHover={{ x: 2 }}
+                      onClick={() => {
+                        setAlertsOpen(false);
+                        setSelectedAlert(a);
+                      }}
+                      className={`px-4 py-3.5 cursor-pointer transition-colors ${
+                        dark
+                          ? "hover:bg-white/[0.05]"
+                          : "hover:bg-[#fafafa]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                            isRupture
+                              ? "bg-[#E24B4A]/12"
+                              : "bg-[#FFD600]/12"
+                          }`}
+                        >
+                          <AlertTriangle
+                            size={14}
+                            className={
+                              isRupture
+                                ? "text-[#E24B4A]"
+                                : "text-[#c49a00]"
+                            }
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <p
+                            className={`text-[12px] font-bold truncate ${txtMain}`}
+                          >
+                            {a.produit_nom}
+                          </p>
+
+                          <p
+                            className={`text-[10px] font-medium truncate ${txtMut}`}
+                          >
+                            {a.warehouse_nom ?? "Global"}
+                          </p>
+                        </div>
+
+                        <ChevronRight
+                          size={10}
+                          className={txtMut}
+                        />
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  </div>
+
+  {/* ── BUTTON STAT ── */}
+  <button
+    onClick={() => router.push("/dashboard/stock/stats")}
+    className="flex items-center gap-2.5 h-11 px-5 rounded-2xl bg-[#FFD600] hover:bg-[#e6c200] border border-[#FFD600] text-black text-[13px] font-bold transition-all duration-200 shadow-sm"
+    style={{
+      boxShadow: "0 6px 18px rgba(255,214,0,0.18)",
+    }}
+  >
+    <ExternalLink size={15} />
+    Voir stat stock
+  </button>
+</div>
+
+
 
       {/* ── KPI CARDS ── */}
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map(({ label, value, sub, accent, icon: Icon, valueColor, alert }, i) => (
           <motion.div
@@ -654,6 +727,8 @@ export default function StockPage() {
           />
         )}
       </AnimatePresence>
+
+
     </motion.div>
   );
 }

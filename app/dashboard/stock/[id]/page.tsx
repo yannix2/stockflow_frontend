@@ -510,9 +510,9 @@ export default function WarehouseStockPage() {
 
   const { data: warehouse }                 = useWarehouse(warehouseId);
   const { data: stock, isLoading, isError } = useStock({ warehouse: warehouseId });
-  const { data: mov5Data, isLoading: mov5Loading } = useAllMovements({
-    warehouse_from: warehouseId, page: 1,
-  });
+const { data: mov5Data, isLoading: mov5Loading } = useAllMovements({
+  warehouse: warehouseId, page: 1,
+});
   const last5Movements = (mov5Data?.results ?? []).slice(0, 5);
 
   const [stockSearch,  setStockSearch]  = useState("");

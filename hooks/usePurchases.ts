@@ -1,4 +1,3 @@
-// hooks/usePurchases.ts
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "@/lib/api";
 
@@ -66,8 +65,11 @@ export function useUsersFournisseurDispo() {
 }
 
 export function usePurchaseOrders(filters?: {
-  statut?: string; depot?: number; fournisseur?: number;
-  date_debut?: string; date_fin?: string;
+  statut?: string;
+  depot?: number | string;  // ← accepte string (URL) et number
+  fournisseur?: number;
+  date_debut?: string;
+  date_fin?: string;
 }) {
   return useQuery({
     queryKey: ["purchase-orders", filters],
@@ -100,9 +102,10 @@ export function useCreatePurchaseOrder() {
   return useMutation({
     mutationFn: async (data: {
       fournisseur: number;
-      tva?: number;
-      note?: string;
-      lignes: { produit: number; quantite: number }[];
+      depot?:      number;  // depot is optional (some pages may not provide it)
+      tva?:        number;
+      note?:       string;
+      lignes:      { produit: number; quantite: number }[];
     }) => {
       const res = await api.post("/api/purchases/purchase-orders/", {
         ...data,
@@ -329,6 +332,7 @@ export function useChangerStatutFournisseur() {
     },
   });
 }
+
 export function useProducts(search?: string) {
   return useQuery({
     queryKey: ["products", search],

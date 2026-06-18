@@ -5,18 +5,14 @@ import api from "@/lib/api";
 async function fetchAllPages<T = unknown>(url: string): Promise<T[]> {
   const allResults: T[] = [];
   let nextUrl: string | null = url;
-
   while (nextUrl) {
     const res = await api.get(nextUrl);
     const data = res.data;
-    if (Array.isArray(data)) {
-      return data as T[];
-    }
+    if (Array.isArray(data)) return data as T[];
     const results = (data.results ?? []) as T[];
     allResults.push(...results);
     nextUrl = data.next ?? null;
   }
-
   return allResults;
 }
 
@@ -184,7 +180,9 @@ export function useSales(
       if (cleanFilters.client) params.append("client", String(cleanFilters.client));
       return await fetchAllPages<Vente>(`/api/sales/ventes/?${params.toString()}`);
     },
-    enabled: options?.enabled ?? true,
+    enabled:   options?.enabled ?? true,
+    staleTime: 1000 * 60 * 2,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -195,7 +193,9 @@ export function useSale(id: number) {
       const res = await api.get(`/api/sales/ventes/${id}/`);
       return res.data;
     },
-    enabled: !!id,
+    enabled:   !!id,
+    staleTime: 1000 * 60 * 2,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -207,6 +207,7 @@ export function useSalesSummary() {
       return res.data;
     },
     staleTime: 1000 * 60 * 2,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -333,10 +334,7 @@ export function usePayments(
       if (filters?.client)            params.append("client",            String(filters.client));
       if (filters?.vente_associee)    params.append("vente_associee",    String(filters.vente_associee));
       if (filters?.commande_associee) params.append("commande_associee", String(filters.commande_associee));
-
       const all = await fetchAllPages<Payment>(`/api/payments/?${params.toString()}`);
-
-      // Déduplique par id
       const seen = new Set<number>();
       return all.filter((p: any) => {
         if (seen.has(p.id)) return false;
@@ -344,7 +342,9 @@ export function usePayments(
         return true;
       });
     },
-    enabled: options?.enabled ?? true,
+    enabled:   options?.enabled ?? true,
+    staleTime: 1000 * 60 * 2,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -416,7 +416,9 @@ export function useCommandes(
       if (cleanFilters.client) params.append("client", String(cleanFilters.client));
       return await fetchAllPages<Commande>(`/api/reports/commandes/?${params.toString()}`);
     },
-    enabled: options?.enabled ?? true,
+    enabled:   options?.enabled ?? true,
+    staleTime: 1000 * 60 * 2,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -453,6 +455,8 @@ export function useZonesLivraison() {
       const res = await api.get("/api/delivery/zones/");
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
+    staleTime: 1000 * 60 * 10,
+    gcTime:    1000 * 60 * 30,
   });
 }
 
@@ -469,6 +473,8 @@ export function useProducts(search?: string) {
       const res = await api.get(`/api/products/products/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
+    staleTime: 1000 * 60 * 5,
+    gcTime:    1000 * 60 * 15,
   });
 }
 
@@ -486,6 +492,8 @@ export function useClients(search?: string) {
       const res = await api.get(`/api/users/users/?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : res.data.results ?? [];
     },
+    staleTime: 1000 * 60 * 3,
+    gcTime:    1000 * 60 * 10,
   });
 }
 
@@ -500,6 +508,7 @@ export function useUser() {
       const res = await api.get("/api/users/me/");
       return res.data;
     },
-    staleTime: 1000 * 60 * 5,
+    staleTime: 1000 * 60 * 10,
+    gcTime:    1000 * 60 * 30,
   });
 }
